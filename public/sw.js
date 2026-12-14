@@ -27,7 +27,11 @@ self.addEventListener('fetch', (e) => {
     caches.open(CACHE).then(async (cache) => {
       if (fresh) {
         try {
-          const res = await fetch(req);
+          // Weak mobile internet: after 4 s use the saved copy instead of waiting.
+          const res = await Promise.race([
+            fetch(req),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('slow')), 4000)),
+          ]);
           if (res.ok) cache.put(req, res.clone());
           return res;
         } catch {

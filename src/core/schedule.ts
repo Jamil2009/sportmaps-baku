@@ -57,8 +57,15 @@ export function todayStatus(
   let running: TodayItem | undefined;
   let next: TodayItem | undefined;
   let nextStart = Infinity;
+  const yesterday = day === 1 ? 7 : day - 1;
   for (const section of sections) {
     for (const session of section.sessions) {
+      // A session that started yesterday evening and runs past midnight is still on now.
+      if (session.days.includes(yesterday) && session.end) {
+        const s0 = minutes(session.start);
+        const e0 = minutes(session.end);
+        if (e0 <= s0 && t < e0) running ??= { sport: section.sport, session };
+      }
       if (!session.days.includes(day)) continue;
       const start = minutes(session.start);
       if (Number.isNaN(start)) continue;

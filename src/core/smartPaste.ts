@@ -44,6 +44,9 @@ const SPORT_WORDS: [SportId, RegExp][] = [
   ['athletics', /atletika|атлетик|athletics/i],
 ];
 
+const PHONE =
+  /(?<![\d+])(?:\+?994[ \t\-().]*)?\(?0?(?:10|12|18|22|24|25|50|51|55|60|70|77|99)\)?[ \t\-.]*\d{3}[ \t\-.]*\d{2}[ \t\-.]*\d{2}(?!\d)/g;
+
 const COORD = /(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/;
 
 /** Reads coordinates from a pasted maps link or a bare "40.40, 49.86" pair. */
@@ -111,8 +114,8 @@ export function parsePaste(text: string): PasteResult {
     if (handle) result.instagram = handle[1]!.replace(/\.$/, '');
   }
 
-  // Phones: runs of digits with separators, 9–15 digits in total.
-  for (const m of rest.matchAll(/\+?\(?\d[\d\s\-().]{7,18}\d/g)) {
+  // Phones in Azerbaijani shapes, never across a line break: +994 50 123 45 67, (012) 493 12 34.
+  for (const m of rest.matchAll(PHONE)) {
     const phone = normalizePhone(m[0]);
     if (phone && !result.phones.includes(phone)) result.phones.push(phone);
   }

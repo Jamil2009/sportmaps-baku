@@ -40,6 +40,9 @@ export function MapView({ venues, selectedId, userPos, radiusKm = 0, onSelect }:
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
   const userLayer = useRef<L.LayerGroup | null>(null);
+  const tiles = useRef<L.TileLayer | null>(null);
+  const selectedRef = useRef(selectedId);
+  selectedRef.current = selectedId;
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
 
@@ -60,7 +63,8 @@ export function MapView({ venues, selectedId, userPos, radiusKm = 0, onSelect }:
     if (!el.current || map.current) return;
     const m = L.map(el.current, { zoomControl: false, attributionControl: true }).setView(BAKU_CENTER, 12);
     L.control.zoom({ position: 'bottomright' }).addTo(m);
-    L.tileLayer(TILE_URL, { maxZoom: 19, attribution: tileAttribution(t('osmCredit')) }).addTo(m);
+    tiles.current = L.tileLayer(TILE_URL, { maxZoom: 19, attribution: tileAttribution(t('osmCredit')) }).addTo(m);
+    m.attributionControl.setPrefix(false);
     layer.current = L.layerGroup().addTo(m);
     userLayer.current = L.layerGroup().addTo(m);
     map.current = m;
@@ -70,9 +74,18 @@ export function MapView({ venues, selectedId, userPos, radiusKm = 0, onSelect }:
     };
   }, []);
 
+  // The "© OpenStreetMap contributors" credit follows the interface language.
   useEffect(() => {
-    map.current?.attributionControl.setPrefix(false);
-  }, [lang]);
+    const m = map.current;
+    const tl = tiles.current;
+    if (!m || !tl) return;
+    const text = tileAttribution(t('osmCredit'));
+    const old = tl.getAttribution?.();
+    if (old === text) return;
+    if (old) m.attributionControl.removeAttribution(old);
+    tl.options.attribution = text;
+    m.attributionControl.addAttribution(text);
+  }, [lang, t]);
 
   // Draw clusters and pins for the visible part of the map.
   useEffect(() => {
@@ -115,14 +128,23 @@ export function MapView({ venues, selectedId, userPos, radiusKm = 0, onSelect }:
     };
   }, [index, venues, selectedId, lang]);
 
-  // Bring the selected venue into view.
+  // Bring the selected venue into view (also once the data arrives, for a shared link). On a
+  // phone the details sheet covers the lower ~70% of the map, so the pin goes to the top part.
+  const loaded = venues.length > 0;
   useEffect(() => {
     const m = map.current;
     const v = venues.find((x) => x.id === selectedId);
     if (!m || !v) return;
-    if (!m.getBounds().pad(-0.15).contains([v.lat, v.lng]) || m.getZoom() < 14)
-      m.flyTo([v.lat, v.lng], Math.max(m.getZoom(), 16), { duration: 0.6 });
-  }, [selectedId]);
+    const phone = window.innerWidth <= 800;
+    const zoom = Math.max(m.getZoom(), 16);
+    if (phone) {
+      const shift = m.getSize().y * 0.36;
+      const centre = m.unproject(m.project([v.lat, v.lng], zoom).add([0, shift]), zoom);
+      m.flyTo(centre, zoom, { duration: 0.6 });
+    } else if (!m.getBounds().pad(-0.15).contains([v.lat, v.lng]) || m.getZoom() < 14) {
+      m.flyTo([v.lat, v.lng], zoom, { duration: 0.6 });
+    }
+  }, [selectedId, loaded]); // eslint-disable-line
 
   useEffect(() => {
     const m = map.current;
@@ -138,10 +160,14 @@ export function MapView({ venues, selectedId, userPos, radiusKm = 0, onSelect }:
         fillOpacity: 0.06,
         interactive: false,
       }).addTo(g);
-      m.flyToBounds(circle.getBounds(), { duration: 0.6, padding: [20, 20] });
-    } else m.flyTo([userPos.lat, userPos.lng], Math.max(m.getZoom(), 14), { duration: 0.6 });
+      // An open venue keeps the map: the user came for that place, not for their own position.
+      if (!selectedRef.current) m.flyToBounds(circle.getBounds(), { duration: 0.6, padding: [20, 20] });
+    } else if (!selectedRef.current) m.flyTo([userPos.lat, userPos.lng], Math.max(m.getZoom(), 14), { duration: 0.6 });
+    // Addresses come from OpenStreetMap, which anyone can edit: show them as text, never HTML.
+    const label = document.createElement('span');
+    label.textContent = userPos.label ?? t('myLocation');
     L.circleMarker([userPos.lat, userPos.lng], { radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 })
-      .bindTooltip(userPos.label ?? t('myLocation'))
+      .bindTooltip(label)
       .addTo(g);
   }, [userPos, radiusKm]);
 

@@ -8,9 +8,9 @@ import { addPhoto, newId } from '../core/photos';
 import { allSports, cleanSections } from '../core/schedule';
 import { parsePaste } from '../core/smartPaste';
 import { saveLocalVenue } from '../core/store';
+import { safeUrl } from '../core/validate';
 import type { DistrictId, DistrictShape, FeatureId, ListedCoach, ListedVenue, Section, Source, SportId, Venue, VenueKind } from '../core/types';
 import { useLang } from '../i18n';
-import { go } from '../router';
 import { formatDistance, Photo } from './bits';
 import { LocationPicker, type LatLng } from './LocationPicker';
 import { SectionsEditor } from './SectionsEditor';
@@ -161,7 +161,7 @@ export function VenueForm({ initial, venues, coaches, districts, onSaved, onCanc
       phone: phoneE ?? (phone.trim() || undefined),
       whatsapp: waE,
       instagram: ig,
-      website: site && !/^https?:\/\//.test(site) ? `https://${site}` : site,
+      website: safeUrl(site),
       hours: hours.trim(),
       free: free || undefined,
       price: free ? undefined : price.trim(),
@@ -188,6 +188,7 @@ export function VenueForm({ initial, venues, coaches, districts, onSaved, onCanc
     for (const [k, val] of Object.entries(optional)) if (val !== undefined && val !== '') (v as unknown as Record<string, unknown>)[k] = val;
     try {
       await saveLocalVenue(v);
+      dirty.current = false;
       onSaved(v.id);
     } catch (e) {
       setError(t('error', { msg: String(e) }));
@@ -195,22 +196,39 @@ export function VenueForm({ initial, venues, coaches, districts, onSaved, onCanc
     }
   };
 
+  // Unsaved changes: warn before the tab is closed or the form is cancelled.
+  const dirty = useRef(false);
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => {
+      if (dirty.current) e.preventDefault();
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, []);
+  const cancel = () => {
+    if (!dirty.current || confirm(t('discardChanges'))) onCancel();
+  };
+
   const toggle = <X,>(list: X[], x: X) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
 
   return (
     <form
       className="form"
+      onChangeCapture={() => (dirty.current = true)}
+      onClickCapture={(e) => {
+        if ((e.target as HTMLElement).closest('.chips, .segmented, .days, .photo-add, .sections-editor')) dirty.current = true;
+      }}
       onSubmit={(e) => {
         e.preventDefault();
         void save();
       }}
     >
       <header className="form-head">
-        <button type="button" className="btn btn--ghost" onClick={onCancel}>
+        <button type="button" className="btn btn--ghost" onClick={cancel}>
           ← {t('cancel')}
         </button>
         <h2>{initial ? t('editTitle') : t('addTitle')}</h2>
-        <button type="submit" className="btn btn--primary" disabled={busy}>
+        <button type="submit" className="btn btn--primary" disabled={busy || photoBusy}>
           {busy ? t('saving') : t('save')}
         </button>
       </header>
@@ -251,9 +269,10 @@ export function VenueForm({ initial, venues, coaches, districts, onSaved, onCanc
               {nearby.map(({ v, d }) => (
                 <li key={v.id}>
                   {displayName(v, lang, t('unnamed'))} · {formatDistance(d, t)}{' '}
-                  <button type="button" className="btn btn--link" onClick={() => go(`/v/${encodeURIComponent(v.id)}`)}>
+                  {/* New tab: the form and its photos stay as they are. */}
+                  <a className="btn btn--link" href={`#/v/${encodeURIComponent(v.id)}`} target="_blank" rel="noopener">
                     {t('openIt')}
-                  </button>
+                  </a>
                 </li>
               ))}
             </ul>
@@ -431,7 +450,7 @@ export function VenueForm({ initial, venues, coaches, districts, onSaved, onCanc
       </section>
 
       {error && <p className="error">{error}</p>}
-      <button type="submit" className="btn btn--primary btn--wide" disabled={busy}>
+      <button type="submit" className="btn btn--primary btn--wide" disabled={busy || photoBusy}>
         {busy ? t('saving') : t('save')}
       </button>
     </form>

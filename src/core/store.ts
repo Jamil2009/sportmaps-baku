@@ -18,8 +18,20 @@ function db(): Promise<IDBDatabase> {
       }
       if (e.oldVersion < 2) req.result.createObjectStore('coaches', { keyPath: 'id' });
     };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error ?? new Error('IndexedDB unavailable'));
+    req.onsuccess = () => {
+      // Another tab with a newer version wants to upgrade: let it.
+      req.result.onversionchange = () => {
+        req.result.close();
+        dbPromise = undefined;
+      };
+      resolve(req.result);
+    };
+    req.onerror = () => {
+      dbPromise = undefined;
+      reject(req.error ?? new Error('IndexedDB unavailable'));
+    };
+    // An old tab still holds the previous version open.
+    req.onblocked = () => console.warn('SportMaps: close other tabs of this site to finish the update');
   });
   return dbPromise;
 }
@@ -30,6 +42,8 @@ async function run<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObject
   return new Promise((resolve, reject) => {
     tx.oncomplete = () => resolve(req.result);
     tx.onerror = () => reject(tx.error ?? new Error('IndexedDB error'));
+    // A full disk aborts the transaction instead of failing it.
+    tx.onabort = () => reject(tx.error ?? new Error('IndexedDB aborted (storage full?)'));
   });
 }
 

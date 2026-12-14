@@ -46,3 +46,11 @@ describe('schedule', () => {
     expect(cleaned[0]).toEqual({ id: 's1', sport: 'boxing', audience: ['kids'], price: '50 AZN', sessions: [{ days: [1, 3], start: '18:00' }] });
   });
 });
+
+describe('sessions past midnight', () => {
+  it('is still running after midnight', () => {
+    const late: Section = { id: 'n', sport: 'football', audience: [], sessions: [{ days: [1], start: '23:00', end: '01:00' }] };
+    expect(todayStatus([late], at('00:30', 15))?.running?.sport).toBe('football');
+    expect(todayStatus([late], at('01:30', 15))).toBeUndefined();
+  });
+});

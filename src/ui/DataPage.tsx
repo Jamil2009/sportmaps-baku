@@ -5,7 +5,7 @@ import { clearLocal } from '../core/store';
 import { canPublishToRepo, exportDrafts, importDrafts, publishToRepo } from '../core/transfer';
 import type { Coach, Venue } from '../core/types';
 import { useLang } from '../i18n';
-import { go } from '../router';
+import { goBack } from '../router';
 
 interface Props {
   drafts: Venue[];
@@ -61,17 +61,17 @@ export function DataPage({ drafts, coachDrafts, published, publishedCoaches, osm
 
   const doImport = (file: File) =>
     run(async () => {
-      const r = await importDrafts(file);
+      const r = await importDrafts(file, { venues: published, coaches: publishedCoaches });
       onChanged(false);
       return t('imported', { v: r.venues, p: r.photos });
     });
 
   const doPublish = () =>
     run(async () => {
-      const r = await publishToRepo(published, publishedCoaches);
+      const r = await publishToRepo();
       forgetPhotoUrls();
       onChanged(true);
-      return t('publishedOk', { n: r.venues });
+      return t('publishedOk', { n: r.venues }) + (r.skipped.length ? ` (${t('skippedOlder', { n: r.skipped.length })})` : '');
     });
 
   const doClear = () => {
@@ -87,7 +87,7 @@ export function DataPage({ drafts, coachDrafts, published, publishedCoaches, osm
   return (
     <div className="page">
       <header className="form-head">
-        <button className="btn btn--ghost" onClick={() => go('/')}>
+        <button className="btn btn--ghost" onClick={() => goBack('/')}>
           ← {t('map')}
         </button>
         <h2>{t('dataTitle')}</h2>
@@ -121,6 +121,12 @@ export function DataPage({ drafts, coachDrafts, published, publishedCoaches, osm
       </section>
 
       <section className="data-actions">
+        <div>
+          <a className="btn btn--primary" href="#/check">
+            ✓ {t('toCheck')}
+          </a>
+          <p className="hint">{t('toCheckHint')}</p>
+        </div>
         <div>
           <button className="btn" disabled={busy || !total} onClick={() => void doExport()}>
             📤 {t('exportDrafts')}

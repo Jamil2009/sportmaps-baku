@@ -1,6 +1,7 @@
 /**
  * Street address for a point, from OpenStreetMap's Nominatim. Only the venue's coordinates are
- * sent — once, when you place the pin — within Nominatim's usage policy (≤ 1 request/second).
+ * sent, after the pin has stayed in place for a moment, within Nominatim's usage policy
+ * (at most 1 request per second).
  */
 export interface ReverseResult {
   address?: string;

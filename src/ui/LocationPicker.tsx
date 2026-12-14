@@ -55,13 +55,23 @@ export function LocationPicker({ value, onChange, photoGps, autoLocate }: Props)
       m.setView([value.lat, value.lng], Math.max(m.getZoom(), 17));
   }, [value]);
 
+  // The GPS watch is stopped when it is accurate enough, after 12 s, or when the form closes.
+  const watchRef = useRef<{ watch: number; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const stopWatch = () => {
+    if (!watchRef.current) return;
+    navigator.geolocation.clearWatch(watchRef.current.watch);
+    clearTimeout(watchRef.current.timer);
+    watchRef.current = null;
+  };
+  useEffect(() => stopWatch, []);
+
   const locate = () => {
     if (!navigator.geolocation) return setStatus('denied');
+    stopWatch();
     setStatus('locating');
     let best: GeolocationPosition | undefined;
     const stop = () => {
-      navigator.geolocation.clearWatch(watch);
-      clearTimeout(timer);
+      stopWatch();
       setStatus('idle');
     };
     // Watch for a few seconds and keep the most accurate fix: the first one is often coarse.
@@ -79,7 +89,7 @@ export function LocationPicker({ value, onChange, photoGps, autoLocate }: Props)
       },
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 },
     );
-    const timer = setTimeout(stop, 12000);
+    watchRef.current = { watch, timer: setTimeout(stop, 12000) };
   };
 
   useEffect(() => {

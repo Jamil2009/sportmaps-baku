@@ -15,7 +15,9 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     navigator.serviceWorker
       .register(`./sw.js?v=${__BUILD_ID__}`)
       .then(() => navigator.serviceWorker.ready)
-      .then((registration) => {
+      // Load the photo-metadata reader too, so adding a place with a photo also works offline.
+      .then(async (registration) => {
+        await import('exifr').catch(() => {});
         // Files this first visit loaded before the worker existed: hand them over, so the app
         // opens offline after a single visit (important on site, with weak mobile internet).
         const urls = [

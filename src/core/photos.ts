@@ -43,9 +43,14 @@ export async function addPhoto(file: File): Promise<ProcessedPhoto> {
     // No EXIF: fine.
   }
   const id = newId('p_');
-  const [full, thumb] = await Promise.all([resize(file, 1600, 0.8), resize(file, 480, 0.72)]);
-  await savePhoto({ id, full, thumb });
+  await savePhoto({ id, ...(await reencode(file)) });
   return { id, ...(gps ? { gps } : {}), ...(takenAt ? { takenAt } : {}) };
+}
+
+/** Full-size and thumbnail JPEGs from any image (drops all metadata). */
+export async function reencode(image: Blob): Promise<{ full: Blob; thumb: Blob }> {
+  const [full, thumb] = await Promise.all([resize(image, 1600, 0.8), resize(image, 480, 0.72)]);
+  return { full, thumb };
 }
 
 const urlCache = new Map<string, string>();

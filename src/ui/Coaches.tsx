@@ -8,7 +8,7 @@ import { matches } from '../core/search';
 import { saveLocalCoach } from '../core/store';
 import type { Coach, ListedCoach, ListedVenue, SportId } from '../core/types';
 import { useLang } from '../i18n';
-import { go } from '../router';
+import { go, goBack } from '../router';
 import { Photo, SportChip } from './bits';
 
 const coachPath = (id: string) => `/coach/${encodeURIComponent(id)}`;
@@ -109,7 +109,7 @@ export function CoachPage({
   return (
     <div className="page">
       <header className="form-head">
-        <button className="btn btn--ghost" onClick={() => go('/coaches')}>
+        <button className="btn btn--ghost" onClick={() => goBack('/coaches')}>
           ← {t('coaches')}
         </button>
         <span />
@@ -215,6 +215,7 @@ export function CoachForm({ initial, onSaved }: { initial?: ListedCoach | undefi
   const [instagram, setInstagram] = useState(initial?.instagram ?? '');
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const save = async () => {
@@ -257,11 +258,11 @@ export function CoachForm({ initial, onSaved }: { initial?: ListedCoach | undefi
         }}
       >
         <header className="form-head">
-          <button type="button" className="btn btn--ghost" onClick={() => history.back()}>
+          <button type="button" className="btn btn--ghost" onClick={() => goBack('/coaches')}>
             ← {t('cancel')}
           </button>
           <h2>{initial ? t('editCoach') : t('newCoach')}</h2>
-          <button type="submit" className="btn btn--primary" disabled={busy}>
+          <button type="submit" className="btn btn--primary" disabled={busy || photoBusy}>
             {busy ? t('saving') : t('save')}
           </button>
         </header>
@@ -278,7 +279,11 @@ export function CoachForm({ initial, onSaved }: { initial?: ListedCoach | undefi
             onChange={(e) => {
               const f = e.target.files?.[0];
               e.target.value = '';
-              if (f) void addPhoto(f).then((p) => setPhoto(p.id), () => setError(t('photoFailed')));
+              if (!f) return;
+              setPhotoBusy(true);
+              void addPhoto(f)
+                .then((p) => setPhoto(p.id), () => setError(t('photoFailed')))
+                .finally(() => setPhotoBusy(false));
             }}
           />
           <label className="grow">
@@ -333,7 +338,7 @@ export function CoachForm({ initial, onSaved }: { initial?: ListedCoach | undefi
         </section>
 
         {error && <p className="error">{error}</p>}
-        <button type="submit" className="btn btn--primary btn--wide" disabled={busy}>
+        <button type="submit" className="btn btn--primary btn--wide" disabled={busy || photoBusy}>
           {busy ? t('saving') : t('save')}
         </button>
       </form>

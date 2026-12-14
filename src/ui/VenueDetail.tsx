@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DISTRICT_BY_ID, FEATURES, KINDS } from '../core/catalog';
 import { displayName } from '../core/data';
 import { nearestMetro } from '../core/geo';
@@ -15,10 +15,10 @@ interface Props {
   coaches: ListedCoach[];
   onClose: () => void;
   onDelete: (v: ListedVenue) => void;
-  toast: (msg: string) => void;
+  onShare: (url: string, title: string) => void;
 }
 
-export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, toast }: Props) {
+export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onShare }: Props) {
   const { t, lang } = useLang();
   const [big, setBig] = useState<string>();
   const name = displayName(v, lang, t('unnamed'));
@@ -26,19 +26,17 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, toast
   const stationName = station ? (lang === 'ru' ? station.station.ru : lang === 'az' ? undefined : station.station.en) ?? station.station.name : '';
   const kind = KINDS.find((k) => k.id === v.kind)?.names[lang];
 
-  const share = async () => {
-    const url = venueLink(v.id);
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: name, url });
-        return;
-      } catch {
-        // cancelled: fall through to copy
-      }
-    }
-    await navigator.clipboard?.writeText(url);
-    toast(t('linkCopied'));
-  };
+  const share = () => onShare(venueLink(v.id), name);
+
+  // Photo viewer: Escape closes it and focus goes to its close button.
+  const closeBtn = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!big) return;
+    closeBtn.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setBig(undefined);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [big]);
 
   const rows: [string, string | undefined][] = [
     [t('address'), [v.address, v.settlement].filter(Boolean).join(', ') || undefined],
@@ -113,7 +111,7 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, toast
         >
           🧭 {t('route')}
         </a>
-        <button className="btn" onClick={() => void share()}>
+        <button className="btn" onClick={share}>
           🔗 {t('share')}
         </button>
       </div>
@@ -169,9 +167,9 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, toast
       </div>
 
       {big && (
-        <div className="lightbox" role="dialog" aria-label={name} onClick={() => setBig(undefined)}>
+        <div className="lightbox" role="dialog" aria-modal="true" aria-label={name} onClick={() => setBig(undefined)}>
           <Photo id={big} thumb={false} alt={name} />
-          <button className="btn lightbox-close" aria-label={t('close')}>
+          <button ref={closeBtn} className="btn lightbox-close" aria-label={t('close')} onClick={() => setBig(undefined)}>
             ✕
           </button>
         </div>

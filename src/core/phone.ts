@@ -9,7 +9,8 @@ const LANDLINE = ['12', '18', '22', '24', '25'];
 export function normalizePhone(raw: string): string | undefined {
   let d = raw.replace(/\D/g, '');
   if (d.startsWith('00994')) d = d.slice(2);
-  if (d.length === 12 && d.startsWith('994')) d = d.slice(3);
+  if (d.length === 13 && d.startsWith('9940')) d = d.slice(4); // +994 (012) …
+  else if (d.length === 12 && d.startsWith('994')) d = d.slice(3);
   else if (d.length === 10 && d.startsWith('0')) d = d.slice(1);
   if (d.length !== 9) return undefined;
   const code = d.slice(0, 2);

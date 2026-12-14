@@ -163,7 +163,7 @@ function toVenue(e: OsmElement, shapes: DistrictShape[], now: string): Venue | u
   if (t['lit'] === 'yes') features.push('lights');
   const phoneRaw = t['phone'] ?? t['contact:phone'];
   const phone = phoneRaw ? normalizePhone(phoneRaw.split(/[;,]/)[0]!) : undefined;
-  const ig = (t['contact:instagram'] ?? '').replace(/^.*instagram\.com\//i, '').replace(/[/@?].*$|^@/g, '');
+  const ig = (t['contact:instagram'] ?? '').trim().replace(/^.*instagram\.com\//i, '').replace(/^@/, '').replace(/[/?@].*$/, '');
   const street = [t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' ');
   const district = findDistrict(lat, lng, shapes);
   const website = t['website'] ?? t['contact:website'];
@@ -204,7 +204,8 @@ async function venues(shapes: DistrictShape[]): Promise<Venue[]> {
   const inside = all.filter((v) => v.district);
   // A stadium's pitch and the stadium itself are two OSM objects at the same spot: keep one.
   const kept: Venue[] = [];
-  for (const v of inside.sort((a, b) => Number(!!b.name) - Number(!!a.name))) {
+  // Named first, then by OSM id, so the same object wins every run (edits and hides keep working).
+  for (const v of inside.sort((a, b) => Number(!!b.name) - Number(!!a.name) || a.id.localeCompare(b.id))) {
     const twin = kept.find(
       (k) => Math.abs(k.lat - v.lat) < 0.0004 && Math.abs(k.lng - v.lng) < 0.0005 && (!v.name || k.name === v.name),
     );

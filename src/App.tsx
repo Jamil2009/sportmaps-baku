@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { loadDataSet, mergeCoaches, mergeVenues, type DataSet } from './core/data';
 import { localCoaches, localVenues, persistStorage, saveLocalCoach, saveLocalVenue } from './core/store';
+import { cleanCoaches, cleanVenues } from './core/validate';
 import type { Coach, Lang, ListedCoach, ListedVenue, Venue } from './core/types';
 import { initialLang, LANGS, LangContext, makeT } from './i18n';
-import { go, useRoute } from './router';
+import { go, goBack, replaceRoute, shareOrCopy, useRoute } from './router';
 import { useToast } from './ui/bits';
 import { applyFilters, EMPTY_FILTERS, FilterBar, VenueList, type Filters } from './ui/Browse';
 import { CoachForm, CoachList, CoachPage } from './ui/Coaches';
 import { DataPage } from './ui/DataPage';
+import { AboutPage, CheckList } from './ui/Pages';
 import { MapView } from './ui/MapView';
 import { locate, NearBar, type Near } from './ui/NearBar';
 import { VenueDetail } from './ui/VenueDetail';
@@ -48,8 +50,8 @@ export function App() {
   const reload = useCallback(async (withData: boolean) => {
     if (withData) setData(await loadDataSet());
     try {
-      setDrafts(await localVenues());
-      setCoachDrafts(await localCoaches());
+      setDrafts(cleanVenues(await localVenues()));
+      setCoachDrafts(cleanCoaches(await localCoaches()));
     } catch {
       setDrafts([]);
       setCoachDrafts([]);
@@ -89,12 +91,12 @@ export function App() {
     // once, on start
   }, []); // eslint-disable-line
 
-  const remove = async (v: ListedVenue) => {
+  const remove = async (v: ListedVenue, goHome = true) => {
     if (!confirm(v.source === 'osm' ? t('confirmHide') : t('confirmDelete'))) return;
     const { status: _s, haystack: _h, ...plain } = v;
     await saveLocalVenue({ ...plain, deleted: true, updatedAt: new Date().toISOString() });
     await reload(false);
-    go('/');
+    if (goHome) replaceRoute('/');
   };
 
   const removeCoach = async (c: ListedCoach) => {
@@ -102,21 +104,24 @@ export function App() {
     const { status: _s, haystack: _h, ...plain } = c;
     await saveLocalCoach({ ...plain, deleted: true, updatedAt: new Date().toISOString() });
     await reload(false);
-    go('/coaches');
+    replaceRoute('/coaches');
   };
 
-  const share = async (url: string) => {
-    if (navigator.share) {
-      try {
-        await navigator.share({ url });
-        return;
-      } catch {
-        // cancelled: copy instead
-      }
-    }
-    await navigator.clipboard?.writeText(url);
-    showToast(t('linkCopied'));
+  const share = async (url: string, title?: string) => {
+    if ((await shareOrCopy(url, title)) === 'copied') showToast(t('linkCopied'));
   };
+
+  // Keep the list where it was while a venue is open: same filters, same scroll position.
+  const sideRef = useRef<HTMLElement>(null);
+  const listScroll = useRef(0);
+  const openVenue = (id: string) => {
+    if (!selectedId && sideRef.current) listScroll.current = sideRef.current.scrollTop;
+    go(`/v/${encodeURIComponent(id)}`);
+  };
+  useEffect(() => {
+    if (!selectedId && sideRef.current) sideRef.current.scrollTop = listScroll.current;
+    else if (selectedId && sideRef.current) sideRef.current.scrollTop = 0;
+  }, [selectedId]);
 
   const ctx = useMemo(() => ({ lang, t, setLang }), [lang, t]);
 
@@ -129,10 +134,13 @@ export function App() {
         </span>
       </a>
       <div className="spacer" />
-      <a className="btn btn--ghost btn--small" href="#/coaches" title={t('coaches')}>
+      <a className="btn btn--ghost btn--small" href="#/about" title={t('about')} aria-label={t('about')}>
+        ⓘ
+      </a>
+      <a className="btn btn--ghost btn--small" href="#/coaches" title={t('coaches')} aria-label={t('coaches')}>
         👤 <span className="hide-sm">{t('coaches')}</span>
       </a>
-      <a className="btn btn--ghost btn--small" href="#/data" title={t('data')}>
+      <a className="btn btn--ghost btn--small" href="#/data" title={t('data')} aria-label={draftCount ? `${t('data')} (${draftCount})` : t('data')}>
         🗂 <span className="hide-sm">{t('data')}</span>
         {draftCount > 0 && <span className="count">{draftCount}</span>}
       </a>
@@ -158,11 +166,11 @@ export function App() {
           venues={venues}
           coaches={coaches}
           districts={data.districts}
-          onCancel={() => history.back()}
+          onCancel={() => goBack('/')}
           onSaved={(id) => {
             void reload(false).then(() => {
               showToast(t('saved'));
-              go(`/v/${encodeURIComponent(id)}`);
+              replaceRoute(`/v/${encodeURIComponent(id)}`);
             });
           }}
         />
@@ -180,6 +188,8 @@ export function App() {
       />
     );
   else if (route.name === 'coaches') page = <CoachList coaches={coaches} venues={venues} />;
+  else if (route.name === 'check') page = <CheckList venues={venues} near={near} onHide={(v) => void remove(v, false)} />;
+  else if (route.name === 'about') page = <AboutPage venues={venues} coaches={coaches} />;
   else if (route.name === 'coach') {
     const c = coaches.find((x) => x.id === route.id);
     page = c ? (
@@ -196,7 +206,7 @@ export function App() {
         onSaved={(id) =>
           void reload(false).then(() => {
             showToast(t('saved'));
-            go(`/coach/${encodeURIComponent(id)}`);
+            replaceRoute(`/coach/${encodeURIComponent(id)}`);
           })
         }
       />
@@ -205,11 +215,18 @@ export function App() {
   else
     page = (
       <div className={`browse ${listOpen ? 'browse--list' : ''} ${selected ? 'browse--detail' : ''}`}>
-        <aside className="side">
-          {selected ? (
-            <VenueDetail venue={selected} metro={data.metro} coaches={coaches} onClose={() => go('/')} onDelete={(v) => void remove(v)} toast={showToast} />
-          ) : (
-            <>
+        <aside className="side" ref={sideRef}>
+          {selected && (
+            <VenueDetail
+              venue={selected}
+              metro={data.metro}
+              coaches={coaches}
+              onClose={() => goBack('/')}
+              onDelete={(v) => void remove(v)}
+              onShare={(url, title) => void share(url, title)}
+            />
+          )}
+          <div className="side-list" hidden={!!selected}>
               <NearBar
                 near={near}
                 radius={filters.radius}
@@ -222,19 +239,15 @@ export function App() {
               <VenueList
                 venues={visible}
                 userPos={near}
-                onSelect={(id) => {
-                  setListOpen(false);
-                  go(`/v/${encodeURIComponent(id)}`);
-                }}
+                onSelect={openVenue}
               />
               <button className="fab fab--small map-toggle" onClick={() => setListOpen(false)}>
-                🗺 {t("map")}
+                🗺 {t('map')}
               </button>
-            </>
-          )}
+          </div>
         </aside>
         <main className="map-area">
-          <MapView venues={visible} selectedId={selectedId} userPos={near} radiusKm={filters.radius} onSelect={(id) => go(`/v/${encodeURIComponent(id)}`)} />
+          <MapView venues={visible} selectedId={selectedId} userPos={near} radiusKm={filters.radius} onSelect={openVenue} />
           <div className="fabs">
             <button className="fab fab--small" onClick={locateMe} title={t('nearMe')} aria-label={t('nearMe')}>
               ◎
@@ -255,11 +268,10 @@ export function App() {
       <div className="app">
         {header}
         {page}
-        {toast && (
-          <div className="toast" role="status">
-            {toast}
-          </div>
-        )}
+        {/* Always in the page, so screen readers announce new messages. */}
+        <div className={`toast ${toast ? 'toast--on' : ''}`} role="status" aria-live="polite">
+          {toast}
+        </div>
       </div>
     </LangContext.Provider>
   );

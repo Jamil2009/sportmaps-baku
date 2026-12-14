@@ -1,6 +1,7 @@
 import { DISTRICT_BY_ID, SPORT_BY_ID } from './catalog';
 import { nearestMetro } from './geo';
 import { fold } from './search';
+import { cleanCoaches, cleanVenues } from './validate';
 import type { Coach, DistrictShape, Lang, ListedCoach, ListedVenue, MetroStation, Venue, VenueStatus } from './types';
 
 export interface DataSet {
@@ -23,13 +24,19 @@ async function getJson<T>(file: string, fallback: T): Promise<T> {
 
 export async function loadDataSet(): Promise<DataSet> {
   const [osm, published, coaches, districts, metro] = await Promise.all([
-    getJson<{ venues: Venue[] }>('osm-venues.json', { venues: [] }),
-    getJson<{ venues: Venue[] }>('venues.json', { venues: [] }),
-    getJson<{ coaches: Coach[] }>('coaches.json', { coaches: [] }),
+    getJson<{ venues: unknown }>('osm-venues.json', { venues: [] }),
+    getJson<{ venues: unknown }>('venues.json', { venues: [] }),
+    getJson<{ coaches: unknown }>('coaches.json', { coaches: [] }),
     getJson<DistrictShape[]>('districts.json', []),
     getJson<MetroStation[]>('metro.json', []),
   ]);
-  return { osm: osm.venues, published: published.venues, coaches: coaches.coaches, districts, metro };
+  return {
+    osm: cleanVenues(osm.venues),
+    published: cleanVenues(published.venues),
+    coaches: cleanCoaches(coaches.coaches),
+    districts,
+    metro,
+  };
 }
 
 function haystack(v: Venue, metro: MetroStation[], coachNames: Map<string, string>): string {
@@ -79,4 +86,8 @@ export function mergeCoaches(published: Coach[], local: Coach[]): ListedCoach[] 
   return [...byId.values()].filter((c) => !c.deleted).sort((a, b) => a.name.localeCompare(b.name, 'az'));
 }
 
-export const today = () => new Date().toISOString().slice(0, 10);
+/** Today as YYYY-MM-DD in the device's own time zone (Baku), not UTC. */
+export const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};

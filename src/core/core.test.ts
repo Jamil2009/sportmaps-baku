@@ -90,3 +90,14 @@ describe('geo', () => {
     expect(simplify([[0, 0], [0.5, 0.5], [1, 1]], 0.01)).toEqual([[0, 0], [1, 1]]);
   });
 });
+
+describe('smart paste phones (review fixes)', () => {
+  it('does not swallow the next line or a second number', () => {
+    expect(parsePaste('050 123 45 67\n09:00-22:00').phones).toEqual(['+994501234567']);
+    expect(parsePaste('050 123 45 67 055 765 43 21').phones).toEqual(['+994501234567', '+994557654321']);
+  });
+  it('reads +994 (012) landlines', () => {
+    expect(parsePaste('+994 (012) 493 12 34').phones).toEqual(['+994124931234']);
+    expect(normalizePhone('+994 (012) 493 12 34')).toBe('+994124931234');
+  });
+});
