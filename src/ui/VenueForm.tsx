@@ -8,7 +8,7 @@ import { addPhoto, newId } from '../core/photos';
 import { allSports, cleanSections } from '../core/schedule';
 import { parsePaste } from '../core/smartPaste';
 import { saveLocalVenue } from '../core/store';
-import type { DistrictId, DistrictShape, FeatureId, ListedVenue, Section, Source, SportId, Venue, VenueKind } from '../core/types';
+import type { DistrictId, DistrictShape, FeatureId, ListedCoach, ListedVenue, Section, Source, SportId, Venue, VenueKind } from '../core/types';
 import { useLang } from '../i18n';
 import { go } from '../router';
 import { formatDistance, Photo } from './bits';
@@ -18,6 +18,7 @@ import { SectionsEditor } from './SectionsEditor';
 interface Props {
   initial?: ListedVenue | undefined;
   venues: ListedVenue[];
+  coaches: ListedCoach[];
   districts: DistrictShape[];
   onSaved: (id: string) => void;
   onCancel: () => void;
@@ -25,7 +26,7 @@ interface Props {
 
 const isPhone = () => matchMedia('(pointer: coarse)').matches;
 
-export function VenueForm({ initial, venues, districts, onSaved, onCancel }: Props) {
+export function VenueForm({ initial, venues, coaches, districts, onSaved, onCancel }: Props) {
   const { t, lang } = useLang();
   const [name, setName] = useState(initial?.name ?? '');
   const [sports, setSports] = useState<SportId[]>(initial?.sports ?? []);
@@ -288,7 +289,7 @@ export function VenueForm({ initial, venues, districts, onSaved, onCancel }: Pro
 
       <section>
         <h3>{t('sections')}</h3>
-        <SectionsEditor sections={sections} sports={sports} onChange={setSections} />
+        <SectionsEditor sections={sections} sports={sports} coaches={coaches} onChange={setSections} />
       </section>
 
       <section>

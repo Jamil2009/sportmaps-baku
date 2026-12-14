@@ -1,11 +1,12 @@
 import { DISTRICT_BY_ID, SPORT_BY_ID } from './catalog';
 import { nearestMetro } from './geo';
 import { fold } from './search';
-import type { DistrictShape, Lang, ListedVenue, MetroStation, Venue, VenueStatus } from './types';
+import type { Coach, DistrictShape, Lang, ListedCoach, ListedVenue, MetroStation, Venue, VenueStatus } from './types';
 
 export interface DataSet {
   osm: Venue[];
   published: Venue[];
+  coaches: Coach[];
   districts: DistrictShape[];
   metro: MetroStation[];
 }
@@ -21,18 +22,20 @@ async function getJson<T>(file: string, fallback: T): Promise<T> {
 }
 
 export async function loadDataSet(): Promise<DataSet> {
-  const [osm, published, districts, metro] = await Promise.all([
+  const [osm, published, coaches, districts, metro] = await Promise.all([
     getJson<{ venues: Venue[] }>('osm-venues.json', { venues: [] }),
     getJson<{ venues: Venue[] }>('venues.json', { venues: [] }),
+    getJson<{ coaches: Coach[] }>('coaches.json', { coaches: [] }),
     getJson<DistrictShape[]>('districts.json', []),
     getJson<MetroStation[]>('metro.json', []),
   ]);
-  return { osm: osm.venues, published: published.venues, districts, metro };
+  return { osm: osm.venues, published: published.venues, coaches: coaches.coaches, districts, metro };
 }
 
-function haystack(v: Venue, metro: MetroStation[]): string {
+function haystack(v: Venue, metro: MetroStation[], coachNames: Map<string, string>): string {
   const parts = [v.name, v.address, v.landmark, v.settlement, v.description, v.instagram];
-  for (const s of v.sections ?? []) parts.push(s.coach, s.note, ...s.sessions.map((x) => x.group));
+  for (const s of v.sections ?? [])
+    parts.push(s.coach, s.coachId && coachNames.get(s.coachId), s.note, ...s.sessions.map((x) => x.group));
   if (v.district) parts.push(...Object.values(DISTRICT_BY_ID[v.district].names));
   for (const s of v.sports) parts.push(...Object.values(SPORT_BY_ID[s].names));
   const m = nearestMetro(v.lat, v.lng, metro, 1500);
@@ -41,7 +44,8 @@ function haystack(v: Venue, metro: MetroStation[]): string {
 }
 
 /** Imported < published < local drafts; tombstones hide a venue. */
-export function mergeVenues(data: DataSet, local: Venue[]): ListedVenue[] {
+export function mergeVenues(data: DataSet, local: Venue[], coaches: ListedCoach[] = []): ListedVenue[] {
+  const coachNames = new Map(coaches.map((c) => [c.id, c.name]));
   const byId = new Map<string, { v: Venue; status: VenueStatus }>();
   for (const v of data.osm) byId.set(v.id, { v, status: 'osm' });
   for (const v of data.published) byId.set(v.id, { v, status: 'published' });
@@ -49,7 +53,7 @@ export function mergeVenues(data: DataSet, local: Venue[]): ListedVenue[] {
   const out: ListedVenue[] = [];
   for (const { v, status } of byId.values()) {
     if (v.deleted) continue;
-    out.push({ ...v, status, haystack: haystack(v, data.metro) });
+    out.push({ ...v, status, haystack: haystack(v, data.metro, coachNames) });
   }
   return out;
 }
@@ -59,6 +63,20 @@ export function displayName(v: Venue, lang: Lang, unnamed: string): string {
   if (v.name.trim()) return v.name;
   const sport = SPORT_BY_ID[v.sports[0] ?? 'other'];
   return v.sports[0] && v.sports[0] !== 'other' ? `${sport.names[lang]} · ${unnamed}` : unnamed;
+}
+
+/** Published coaches with this device's drafts on top; tombstones hide a coach. */
+export function mergeCoaches(published: Coach[], local: Coach[]): ListedCoach[] {
+  const byId = new Map<string, ListedCoach>();
+  const add = (c: Coach, status: ListedCoach['status']) =>
+    byId.set(c.id, {
+      ...c,
+      status,
+      haystack: fold([c.name, c.achievements, c.bio, c.instagram, ...c.sports.flatMap((s) => Object.values(SPORT_BY_ID[s].names))].filter(Boolean).join(' ')),
+    });
+  for (const c of published) add(c, 'published');
+  for (const c of local) add(c, 'draft');
+  return [...byId.values()].filter((c) => !c.deleted).sort((a, b) => a.name.localeCompare(b.name, 'az'));
 }
 
 export const today = () => new Date().toISOString().slice(0, 10);

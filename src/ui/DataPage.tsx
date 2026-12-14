@@ -3,18 +3,21 @@ import { displayName } from '../core/data';
 import { forgetPhotoUrls } from '../core/photos';
 import { clearLocal } from '../core/store';
 import { canPublishToRepo, exportDrafts, importDrafts, publishToRepo } from '../core/transfer';
-import type { Venue } from '../core/types';
+import type { Coach, Venue } from '../core/types';
 import { useLang } from '../i18n';
 import { go } from '../router';
 
 interface Props {
   drafts: Venue[];
+  coachDrafts: Coach[];
   published: Venue[];
+  publishedCoaches: Coach[];
   osmCount: number;
   onChanged: (reloadData: boolean) => void;
 }
 
-export function DataPage({ drafts, published, osmCount, onChanged }: Props) {
+export function DataPage({ drafts, coachDrafts, published, publishedCoaches, osmCount, onChanged }: Props) {
+  const total = drafts.length + coachDrafts.length;
   const { t, lang } = useLang();
   const [note, setNote] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -65,7 +68,7 @@ export function DataPage({ drafts, published, osmCount, onChanged }: Props) {
 
   const doPublish = () =>
     run(async () => {
-      const r = await publishToRepo(published);
+      const r = await publishToRepo(published, publishedCoaches);
       forgetPhotoUrls();
       onChanged(true);
       return t('publishedOk', { n: r.venues });
@@ -93,10 +96,10 @@ export function DataPage({ drafts, published, osmCount, onChanged }: Props) {
 
       <section>
         <p>
-          <strong>{t('draftsCount', { n: drafts.length })}</strong>
+          <strong>{t('draftsCount', { n: total })}</strong>
         </p>
         <p className="muted">{t('publishedCount', { n: published.filter((v) => !v.deleted).length, m: osmCount })}</p>
-        {drafts.length === 0 ? (
+        {total === 0 ? (
           <p className="muted">{t('noDrafts')}</p>
         ) : (
           <ul className="draft-list">
@@ -107,13 +110,19 @@ export function DataPage({ drafts, published, osmCount, onChanged }: Props) {
                 {v.photos.length ? ` · 📷 ${v.photos.length}` : ''}
               </li>
             ))}
+            {coachDrafts.map((c) => (
+              <li key={c.id}>
+                {c.deleted ? '🗑 ' : '👤 '}
+                <a href={`#/coach/${encodeURIComponent(c.id)}`}>{c.name}</a>
+              </li>
+            ))}
           </ul>
         )}
       </section>
 
       <section className="data-actions">
         <div>
-          <button className="btn" disabled={busy || !drafts.length} onClick={() => void doExport()}>
+          <button className="btn" disabled={busy || !total} onClick={() => void doExport()}>
             📤 {t('exportDrafts')}
           </button>
           <p className="hint">{t('exportHint')}</p>
@@ -135,13 +144,13 @@ export function DataPage({ drafts, published, osmCount, onChanged }: Props) {
           />
         </div>
         <div>
-          <button className="btn btn--primary" disabled={busy || !canPublish || !drafts.length} onClick={() => void doPublish()}>
+          <button className="btn btn--primary" disabled={busy || !canPublish || !total} onClick={() => void doPublish()}>
             🚀 {t('publish')}
           </button>
           <p className="hint">{canPublish ? t('publishHint') : t('publishOnlyDev')}</p>
         </div>
         {note && <p className="note">{note}</p>}
-        {drafts.length > 0 && (
+        {total > 0 && (
           <button className="btn btn--link btn--danger" disabled={busy} onClick={doClear}>
             {t('clearDrafts')}
           </button>

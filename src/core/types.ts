@@ -113,9 +113,34 @@ export interface Section {
   price?: string;
   ages?: string;
   audience: Audience[];
+  /** Free-text coach name; coachId links to a coach page when there is one. */
   coach?: string;
+  coachId?: string;
   sessions: Session[];
   note?: string;
+}
+
+export interface Coach {
+  id: string;
+  name: string;
+  sports: SportId[];
+  /** Photo id, like venue photos. */
+  photo?: string;
+  /** "12 years", "since 2010". */
+  experience?: string;
+  achievements?: string;
+  bio?: string;
+  phone?: string;
+  whatsapp?: string;
+  instagram?: string;
+  createdAt: string;
+  updatedAt: string;
+  deleted?: boolean;
+}
+
+export interface ListedCoach extends Coach {
+  status: 'published' | 'draft';
+  haystack: string;
 }
 
 /** osm = imported, published = in the repo, draft = changed on this device and not yet published. */

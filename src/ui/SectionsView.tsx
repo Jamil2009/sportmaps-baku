@@ -1,12 +1,12 @@
 import { SPORT_BY_ID } from '../core/catalog';
 import { formatDays, formatTime, todayStatus, weekday } from '../core/schedule';
-import type { Audience, Section } from '../core/types';
+import type { Audience, ListedCoach, Section } from '../core/types';
 import { useLang, type Key } from '../i18n';
 
 const AUD_KEY: Record<Audience, Key> = { kids: 'audKids', adults: 'audAdults', women: 'audWomen' };
 
 /** The sections of a venue as cards: sport, price, who it is for, schedule, coach. */
-export function SectionsView({ sections }: { sections: Section[] }) {
+export function SectionsView({ sections, coaches = [] }: { sections: Section[]; coaches?: ListedCoach[] }) {
   const { t, lang } = useLang();
   const today = weekday(new Date());
   return (
@@ -48,11 +48,20 @@ export function SectionsView({ sections }: { sections: Section[] }) {
                 ))}
               </ul>
             )}
-            {s.coach && (
-              <div className="section-coach">
-                👤 {t('coach')}: {s.coach}
-              </div>
-            )}
+            {(() => {
+              const linked = s.coachId ? coaches.find((c) => c.id === s.coachId) : undefined;
+              if (linked)
+                return (
+                  <div className="section-coach">
+                    👤 {t('coach')}: <a href={`#/coach/${encodeURIComponent(linked.id)}`}>{linked.name}</a>
+                  </div>
+                );
+              return s.coach ? (
+                <div className="section-coach">
+                  👤 {t('coach')}: {s.coach}
+                </div>
+              ) : null;
+            })()}
             {s.note && <div className="muted">{s.note}</div>}
           </div>
         );

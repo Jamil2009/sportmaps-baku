@@ -3,7 +3,7 @@ import { DISTRICT_BY_ID, FEATURES, KINDS } from '../core/catalog';
 import { displayName } from '../core/data';
 import { nearestMetro } from '../core/geo';
 import { formatPhone, whatsappLink } from '../core/phone';
-import type { ListedVenue, MetroStation } from '../core/types';
+import type { ListedCoach, ListedVenue, MetroStation } from '../core/types';
 import { useLang } from '../i18n';
 import { go, venueLink } from '../router';
 import { formatDistance, Photo, SportChip, StatusBadge } from './bits';
@@ -12,12 +12,13 @@ import { SectionsView, TodayLine } from './SectionsView';
 interface Props {
   venue: ListedVenue;
   metro: MetroStation[];
+  coaches: ListedCoach[];
   onClose: () => void;
   onDelete: (v: ListedVenue) => void;
   toast: (msg: string) => void;
 }
 
-export function VenueDetail({ venue: v, metro, onClose, onDelete, toast }: Props) {
+export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, toast }: Props) {
   const { t, lang } = useLang();
   const [big, setBig] = useState<string>();
   const name = displayName(v, lang, t('unnamed'));
@@ -142,7 +143,7 @@ export function VenueDetail({ venue: v, metro, onClose, onDelete, toast }: Props
         )}
       </dl>
 
-      {v.sections && v.sections.length > 0 && <SectionsView sections={v.sections} />}
+      {v.sections && v.sections.length > 0 && <SectionsView sections={v.sections} coaches={coaches} />}
 
       {v.features.length > 0 && (
         <div className="chips">

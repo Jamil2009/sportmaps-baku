@@ -1,4 +1,4 @@
-import type { Venue } from './types';
+import type { Coach, Venue } from './types';
 
 /**
  * Drafts live on this device in IndexedDB until they are published: venues you added or
@@ -9,10 +9,14 @@ let dbPromise: Promise<IDBDatabase> | undefined;
 
 function db(): Promise<IDBDatabase> {
   dbPromise ??= new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB, 1);
-    req.onupgradeneeded = () => {
-      req.result.createObjectStore('venues', { keyPath: 'id' });
-      req.result.createObjectStore('photos', { keyPath: 'id' });
+    const req = indexedDB.open(DB, 2);
+    req.onupgradeneeded = (e) => {
+      // v1: venues + photos; v2: coaches.
+      if (e.oldVersion < 1) {
+        req.result.createObjectStore('venues', { keyPath: 'id' });
+        req.result.createObjectStore('photos', { keyPath: 'id' });
+      }
+      if (e.oldVersion < 2) req.result.createObjectStore('coaches', { keyPath: 'id' });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error ?? new Error('IndexedDB unavailable'));
@@ -38,6 +42,9 @@ export interface StoredPhoto {
 export const localVenues = () => run<Venue[]>('venues', 'readonly', (s) => s.getAll() as IDBRequest<Venue[]>);
 export const saveLocalVenue = (v: Venue) => run('venues', 'readwrite', (s) => s.put(v));
 export const removeLocalVenue = (id: string) => run('venues', 'readwrite', (s) => s.delete(id));
+export const localCoaches = () => run<Coach[]>('coaches', 'readonly', (s) => s.getAll() as IDBRequest<Coach[]>);
+export const saveLocalCoach = (c: Coach) => run('coaches', 'readwrite', (s) => s.put(c));
+export const removeLocalCoach = (id: string) => run('coaches', 'readwrite', (s) => s.delete(id));
 export const savePhoto = (p: StoredPhoto) => run('photos', 'readwrite', (s) => s.put(p));
 export const getPhoto = (id: string) =>
   run<StoredPhoto | undefined>('photos', 'readonly', (s) => s.get(id) as IDBRequest<StoredPhoto | undefined>);
@@ -47,6 +54,7 @@ export const allPhotoIds = () => run<IDBValidKey[]>('photos', 'readonly', (s) =>
 export async function clearLocal(): Promise<void> {
   await run('venues', 'readwrite', (s) => s.clear());
   await run('photos', 'readwrite', (s) => s.clear());
+  await run('coaches', 'readwrite', (s) => s.clear());
 }
 
 /** Asks the browser not to evict drafts when storage is low (best effort). */

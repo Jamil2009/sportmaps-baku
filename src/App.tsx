@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { loadDataSet, mergeVenues, type DataSet } from './core/data';
-import { localVenues, persistStorage, saveLocalVenue } from './core/store';
-import type { Lang, ListedVenue, Venue } from './core/types';
+import { loadDataSet, mergeCoaches, mergeVenues, type DataSet } from './core/data';
+import { localCoaches, localVenues, persistStorage, saveLocalCoach, saveLocalVenue } from './core/store';
+import type { Coach, Lang, ListedCoach, ListedVenue, Venue } from './core/types';
 import { initialLang, LANGS, LangContext, makeT } from './i18n';
 import { go, useRoute } from './router';
 import { useToast } from './ui/bits';
 import { applyFilters, EMPTY_FILTERS, FilterBar, VenueList, type Filters } from './ui/Browse';
+import { CoachForm, CoachList, CoachPage } from './ui/Coaches';
 import { DataPage } from './ui/DataPage';
 import { MapView } from './ui/MapView';
 import { locate, NearBar, type Near } from './ui/NearBar';
@@ -38,6 +39,7 @@ export function App() {
   const route = useRoute();
   const [data, setData] = useState<DataSet>();
   const [drafts, setDrafts] = useState<Venue[]>([]);
+  const [coachDrafts, setCoachDrafts] = useState<Coach[]>([]);
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [near, setNearState] = useState<Near | undefined>(loadNear);
   const [listOpen, setListOpen] = useState(false);
@@ -47,8 +49,10 @@ export function App() {
     if (withData) setData(await loadDataSet());
     try {
       setDrafts(await localVenues());
+      setCoachDrafts(await localCoaches());
     } catch {
       setDrafts([]);
+      setCoachDrafts([]);
     }
   }, []);
 
@@ -57,7 +61,9 @@ export function App() {
     void persistStorage();
   }, [reload]);
 
-  const venues = useMemo(() => (data ? mergeVenues(data, drafts) : []), [data, drafts]);
+  const coaches = useMemo(() => (data ? mergeCoaches(data.coaches, coachDrafts) : []), [data, coachDrafts]);
+  const venues = useMemo(() => (data ? mergeVenues(data, drafts, coaches) : []), [data, drafts, coaches]);
+  const draftCount = drafts.length + coachDrafts.length;
   const visible = useMemo(() => applyFilters(venues, filters, near), [venues, filters, near]);
   const selectedId = route.name === 'venue' ? route.id : undefined;
   const selected = venues.find((v) => v.id === selectedId);
@@ -91,6 +97,27 @@ export function App() {
     go('/');
   };
 
+  const removeCoach = async (c: ListedCoach) => {
+    if (!confirm(t('confirmDeleteCoach'))) return;
+    const { status: _s, haystack: _h, ...plain } = c;
+    await saveLocalCoach({ ...plain, deleted: true, updatedAt: new Date().toISOString() });
+    await reload(false);
+    go('/coaches');
+  };
+
+  const share = async (url: string) => {
+    if (navigator.share) {
+      try {
+        await navigator.share({ url });
+        return;
+      } catch {
+        // cancelled: copy instead
+      }
+    }
+    await navigator.clipboard?.writeText(url);
+    showToast(t('linkCopied'));
+  };
+
   const ctx = useMemo(() => ({ lang, t, setLang }), [lang, t]);
 
   const header = (
@@ -102,9 +129,12 @@ export function App() {
         </span>
       </a>
       <div className="spacer" />
+      <a className="btn btn--ghost btn--small" href="#/coaches" title={t('coaches')}>
+        👤 <span className="hide-sm">{t('coaches')}</span>
+      </a>
       <a className="btn btn--ghost btn--small" href="#/data" title={t('data')}>
         🗂 <span className="hide-sm">{t('data')}</span>
-        {drafts.length > 0 && <span className="count">{drafts.length}</span>}
+        {draftCount > 0 && <span className="count">{draftCount}</span>}
       </a>
       <select className="lang" value={lang} aria-label={t('language')} onChange={(e) => setLang(e.target.value as Lang)}>
         {LANGS.map((l) => (
@@ -126,6 +156,7 @@ export function App() {
           key={route.name === 'edit' ? route.id : 'new'}
           initial={initial}
           venues={venues}
+          coaches={coaches}
           districts={data.districts}
           onCancel={() => history.back()}
           onSaved={(id) => {
@@ -138,13 +169,45 @@ export function App() {
       </div>
     );
   } else if (route.name === 'data')
-    page = <DataPage drafts={drafts} published={data.published} osmCount={data.osm.length} onChanged={(d) => void reload(d)} />;
+    page = (
+      <DataPage
+        drafts={drafts}
+        coachDrafts={coachDrafts}
+        published={data.published}
+        publishedCoaches={data.coaches}
+        osmCount={data.osm.length}
+        onChanged={(d) => void reload(d)}
+      />
+    );
+  else if (route.name === 'coaches') page = <CoachList coaches={coaches} venues={venues} />;
+  else if (route.name === 'coach') {
+    const c = coaches.find((x) => x.id === route.id);
+    page = c ? (
+      <CoachPage coach={c} venues={venues} onDelete={(x) => void removeCoach(x)} onShare={(u) => void share(u)} />
+    ) : (
+      <CoachList coaches={coaches} venues={venues} />
+    );
+  } else if (route.name === 'coach-add' || route.name === 'coach-edit') {
+    const initial = route.name === 'coach-edit' ? coaches.find((x) => x.id === route.id) : undefined;
+    page = (
+      <CoachForm
+        key={initial?.id ?? 'new'}
+        initial={initial}
+        onSaved={(id) =>
+          void reload(false).then(() => {
+            showToast(t('saved'));
+            go(`/coach/${encodeURIComponent(id)}`);
+          })
+        }
+      />
+    );
+  }
   else
     page = (
       <div className={`browse ${listOpen ? 'browse--list' : ''} ${selected ? 'browse--detail' : ''}`}>
         <aside className="side">
           {selected ? (
-            <VenueDetail venue={selected} metro={data.metro} onClose={() => go('/')} onDelete={(v) => void remove(v)} toast={showToast} />
+            <VenueDetail venue={selected} metro={data.metro} coaches={coaches} onClose={() => go('/')} onDelete={(v) => void remove(v)} toast={showToast} />
           ) : (
             <>
               <NearBar

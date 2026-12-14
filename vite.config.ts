@@ -80,12 +80,20 @@ const publishToRepo = (): Plugin => ({
           }
           if (url === '/venues') {
             const data = JSON.parse((await readBody(req)).toString('utf8')) as {
+              generatedAt: string;
               venues: { photos?: string[] }[];
+              coaches?: { photo?: string }[];
             };
             if (!Array.isArray(data.venues)) return send(400, { error: 'venues missing' });
-            await writeFile(path.join(dataDir, 'venues.json'), JSON.stringify(data, null, 1) + '\n');
-            // Remove photos that no venue uses any more (deleted venues, removed photos).
-            const used = new Set(data.venues.flatMap((v) => v.photos ?? []));
+            const { generatedAt, venues, coaches } = data;
+            await writeFile(path.join(dataDir, 'venues.json'), JSON.stringify({ generatedAt, venues }, null, 1) + '\n');
+            if (Array.isArray(coaches))
+              await writeFile(path.join(dataDir, 'coaches.json'), JSON.stringify({ generatedAt, coaches }, null, 1) + '\n');
+            // Remove photos that nothing uses any more (deleted venues or coaches, removed photos).
+            const used = new Set([
+              ...venues.flatMap((v) => v.photos ?? []),
+              ...(coaches ?? []).flatMap((c) => (c.photo ? [c.photo] : [])),
+            ]);
             let removed = 0;
             for (const f of await readdir(photoDir)) {
               if (!PHOTO_FILE.test(f)) continue;

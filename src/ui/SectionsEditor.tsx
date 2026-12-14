@@ -1,7 +1,7 @@
 import { SPORT_BY_ID, SPORTS } from '../core/catalog';
 import { newId } from '../core/photos';
 import { dayNames } from '../core/schedule';
-import type { Audience, Section, Session, SportId } from '../core/types';
+import type { Audience, ListedCoach, Section, Session, SportId } from '../core/types';
 import { useLang, type Key } from '../i18n';
 
 const AUDIENCES: [Audience, Key][] = [
@@ -18,10 +18,11 @@ interface Props {
   sections: Section[];
   /** Sports already ticked for the venue: the first one without a section is offered first. */
   sports: SportId[];
+  coaches: ListedCoach[];
   onChange: (s: Section[]) => void;
 }
 
-export function SectionsEditor({ sections, sports, onChange }: Props) {
+export function SectionsEditor({ sections, sports, coaches, onChange }: Props) {
   const { t, lang } = useLang();
   const days = dayNames(lang);
   const update = (i: number, patch: Partial<Section>) =>
@@ -36,6 +37,11 @@ export function SectionsEditor({ sections, sports, onChange }: Props) {
 
   return (
     <div className="sections-editor">
+      <datalist id="coach-names">
+        {coaches.map((c) => (
+          <option key={c.id} value={c.name} />
+        ))}
+      </datalist>
       <p className="hint">{t('sectionsHint')}</p>
       {sections.map((s, i) => (
         <fieldset key={s.id} className="section-edit" style={{ '--c': SPORT_BY_ID[s.sport].color } as React.CSSProperties}>
@@ -62,7 +68,24 @@ export function SectionsEditor({ sections, sports, onChange }: Props) {
             </label>
             <label>
               {t('coach')}
-              <input value={s.coach ?? ''} onChange={(e) => update(i, { coach: e.target.value })} placeholder={t('coachPlaceholder')} />
+              <input
+                value={s.coach ?? ''}
+                list="coach-names"
+                autoComplete="off"
+                placeholder={t('coachPlaceholder')}
+                onChange={(e) => {
+                  // Typing or picking an existing coach's exact name links their page.
+                  const name = e.target.value;
+                  const match = coaches.find((c) => c.name.trim().toLowerCase() === name.trim().toLowerCase());
+                  const { coachId: _old, ...rest } = s;
+                  onChange(sections.map((x, k) => (k === i ? { ...rest, coach: name, ...(match ? { coachId: match.id } : {}) } : x)));
+                }}
+              />
+              {s.coachId ? (
+                <small className="hint">✓ {t('coachLinked')}</small>
+              ) : coaches.length > 0 ? (
+                <small className="hint">{t('coachLinkHint')}</small>
+              ) : null}
             </label>
             <div>
               <span className="field-label">{t('audience')}</span>

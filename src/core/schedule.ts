@@ -102,7 +102,7 @@ export function cleanSections(sections: Section[]): Section[] {
           ...(x.group?.trim() ? { group: x.group.trim() } : {}),
         })),
     };
-    for (const k of ['price', 'ages', 'coach', 'note'] as const) {
+    for (const k of ['price', 'ages', 'coach', 'coachId', 'note'] as const) {
       const val = s[k]?.trim();
       if (val) out[k] = val;
     }

@@ -5,7 +5,11 @@ export type Route =
   | { name: 'venue'; id: string }
   | { name: 'add' }
   | { name: 'edit'; id: string }
-  | { name: 'data' };
+  | { name: 'data' }
+  | { name: 'coaches' }
+  | { name: 'coach'; id: string }
+  | { name: 'coach-add' }
+  | { name: 'coach-edit'; id: string };
 
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
@@ -13,6 +17,8 @@ export function parseHash(hash: string): Route {
   if (parts[0] === 'add') return { name: 'add' };
   if (parts[0] === 'edit' && parts[1]) return { name: 'edit', id: parts[1] };
   if (parts[0] === 'data') return { name: 'data' };
+  if (parts[0] === 'coaches') return parts[1] === 'add' ? { name: 'coach-add' } : { name: 'coaches' };
+  if (parts[0] === 'coach' && parts[1]) return parts[2] === 'edit' ? { name: 'coach-edit', id: parts[1] } : { name: 'coach', id: parts[1] };
   return { name: 'home' };
 }
 
