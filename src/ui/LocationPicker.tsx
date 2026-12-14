@@ -1,0 +1,107 @@
+import L from 'leaflet';
+import { useEffect, useRef, useState } from 'react';
+import { BAKU_CENTER, inBaku } from '../core/geo';
+import { useLang } from '../i18n';
+import { TILE_URL, tileAttribution } from './MapView';
+
+export type LatLng = { lat: number; lng: number };
+
+interface Props {
+  value: LatLng | undefined;
+  onChange: (p: LatLng) => void;
+  photoGps?: LatLng | undefined;
+  autoLocate: boolean;
+}
+
+const pinIcon = L.divIcon({ className: 'pin-wrap', html: '<div class="drop-pin"></div>', iconSize: [30, 42], iconAnchor: [15, 42] });
+
+export function LocationPicker({ value, onChange, photoGps, autoLocate }: Props) {
+  const { t } = useLang();
+  const el = useRef<HTMLDivElement>(null);
+  const map = useRef<L.Map | null>(null);
+  const marker = useRef<L.Marker | null>(null);
+  const change = useRef(onChange);
+  change.current = onChange;
+  const [status, setStatus] = useState<'idle' | 'locating' | 'denied'>('idle');
+  const [accuracy, setAccuracy] = useState<number>();
+
+  useEffect(() => {
+    if (!el.current || map.current) return;
+    const m = L.map(el.current, { zoomControl: true }).setView(value ? [value.lat, value.lng] : BAKU_CENTER, value ? 17 : 12);
+    L.tileLayer(TILE_URL, { maxZoom: 19, attribution: tileAttribution(t('osmCredit')) }).addTo(m);
+    m.attributionControl.setPrefix(false);
+    m.on('click', (e: L.LeafletMouseEvent) => change.current({ lat: e.latlng.lat, lng: e.latlng.lng }));
+    map.current = m;
+    return () => {
+      m.remove();
+      map.current = null;
+      marker.current = null;
+    };
+    // The map is created once; later value changes move the marker below.
+  }, []); // eslint-disable-line
+
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !value) return;
+    if (!marker.current) {
+      marker.current = L.marker([value.lat, value.lng], { draggable: true, icon: pinIcon, autoPan: true })
+        .on('dragend', () => {
+          const p = marker.current!.getLatLng();
+          change.current({ lat: p.lat, lng: p.lng });
+        })
+        .addTo(m);
+    } else marker.current.setLatLng([value.lat, value.lng]);
+    if (!m.getBounds().pad(-0.2).contains([value.lat, value.lng]) || m.getZoom() < 15)
+      m.setView([value.lat, value.lng], Math.max(m.getZoom(), 17));
+  }, [value]);
+
+  const locate = () => {
+    if (!navigator.geolocation) return setStatus('denied');
+    setStatus('locating');
+    let best: GeolocationPosition | undefined;
+    const stop = () => {
+      navigator.geolocation.clearWatch(watch);
+      clearTimeout(timer);
+      setStatus('idle');
+    };
+    // Watch for a few seconds and keep the most accurate fix: the first one is often coarse.
+    const watch = navigator.geolocation.watchPosition(
+      (pos) => {
+        if (best && pos.coords.accuracy >= best.coords.accuracy) return;
+        best = pos;
+        setAccuracy(Math.round(pos.coords.accuracy));
+        change.current({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        if (pos.coords.accuracy <= 15) stop();
+      },
+      () => {
+        stop();
+        if (!best) setStatus('denied');
+      },
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 },
+    );
+    const timer = setTimeout(stop, 12000);
+  };
+
+  useEffect(() => {
+    if (autoLocate && !value) locate();
+  }, []); // eslint-disable-line
+
+  return (
+    <div className="picker">
+      <div className="picker-buttons">
+        <button type="button" className="btn" onClick={locate} disabled={status === 'locating'}>
+          📍 {status === 'locating' ? t('locating') : t('locate')}
+        </button>
+        {photoGps && (
+          <button type="button" className="btn" onClick={() => onChange(photoGps)}>
+            🖼 {t('fromPhoto')}
+          </button>
+        )}
+        {accuracy !== undefined && <span className="muted">{t('accuracy', { m: accuracy })}</span>}
+      </div>
+      <div ref={el} className="picker-map" />
+      <p className="hint">{status === 'denied' ? t('geoDenied') : t('tapMap')}</p>
+      {value && !inBaku(value.lat, value.lng) && <p className="warn">{t('outsideBaku')}</p>}
+    </div>
+  );
+}

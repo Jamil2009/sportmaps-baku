@@ -1,0 +1,43 @@
+{
+  "name": "sportmaps-baku",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Map and directory of sports venues in Baku: football pitches, courts, boxing, MMA and wrestling gyms — with photos, contacts and in-person verification.",
+  "author": "Jamil Faraj",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "vite",
+    "phone": "vite --host --mode phone",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run test",
+    "osm": "tsx scripts/osm-import.ts"
+  },
+  "dependencies": {
+    "exifr": "^7.1.3",
+    "fflate": "^0.8.4",
+    "leaflet": "^1.9.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "supercluster": "^9.1.0"
+  },
+  "devDependencies": {
+    "@types/leaflet": "^1.9.23",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/supercluster": "^7.1.3",
+    "@vitejs/plugin-basic-ssl": "^2.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
+  }
+}

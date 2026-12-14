@@ -1,0 +1,176 @@
+import { useState } from 'react';
+import { DISTRICT_BY_ID, DISTRICTS, KINDS, SPORT_BY_ID, SPORTS } from '../core/catalog';
+import { displayName } from '../core/data';
+import { distance } from '../core/geo';
+import { matches } from '../core/search';
+import type { DistrictId, ListedVenue, SportId, VenueKind } from '../core/types';
+import { useLang } from '../i18n';
+import { formatDistance, Photo, StatusBadge } from './bits';
+
+export interface Filters {
+  q: string;
+  sports: SportId[];
+  district: DistrictId | '';
+  kind: VenueKind | '';
+  verified: boolean;
+  free: boolean;
+  osm: boolean;
+}
+
+export const EMPTY_FILTERS: Filters = { q: '', sports: [], district: '', kind: '', verified: false, free: false, osm: true };
+
+export function applyFilters(venues: ListedVenue[], f: Filters): ListedVenue[] {
+  return venues.filter(
+    (v) =>
+      (!f.sports.length || v.sports.some((s) => f.sports.includes(s))) &&
+      (!f.district || v.district === f.district) &&
+      (!f.kind || v.kind === f.kind) &&
+      (!f.verified || !!v.verifiedAt) &&
+      (!f.free || v.free) &&
+      (f.osm || v.status !== 'osm' || !!v.verifiedAt) &&
+      (!f.q.trim() || matches(v.haystack, f.q)),
+  );
+}
+
+const activeCount = (f: Filters) =>
+  f.sports.length + Number(!!f.district) + Number(!!f.kind) + Number(f.verified) + Number(f.free) + Number(!f.osm);
+
+export function FilterBar({ filters, setFilters }: { filters: Filters; setFilters: (f: Filters) => void }) {
+  const { t, lang } = useLang();
+  const [open, setOpen] = useState(false);
+  const n = activeCount(filters);
+  const toggleSport = (id: SportId) =>
+    setFilters({
+      ...filters,
+      sports: filters.sports.includes(id) ? filters.sports.filter((s) => s !== id) : [...filters.sports, id],
+    });
+  return (
+    <div className="filters">
+      <div className="search-row">
+        <input
+          type="search"
+          className="search"
+          placeholder={t('search')}
+          aria-label={t('search')}
+          value={filters.q}
+          onChange={(e) => setFilters({ ...filters, q: e.target.value })}
+        />
+        <button className={`btn btn--ghost ${n ? 'btn--active' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open}>
+          ⚙ {t('filters')}
+          {n ? ` · ${n}` : ''}
+        </button>
+      </div>
+      <div className="chips chips--scroll" role="group" aria-label={t('sports')}>
+        {SPORTS.map((s) => (
+          <button
+            key={s.id}
+            className={`chip ${filters.sports.includes(s.id) ? 'chip--on' : ''}`}
+            style={{ '--c': s.color } as React.CSSProperties}
+            aria-pressed={filters.sports.includes(s.id)}
+            onClick={() => toggleSport(s.id)}
+          >
+            {s.emoji} {s.names[lang]}
+          </button>
+        ))}
+      </div>
+      {open && (
+        <div className="filter-panel">
+          <select
+            value={filters.district}
+            aria-label={t('district')}
+            onChange={(e) => setFilters({ ...filters, district: e.target.value as DistrictId | '' })}
+          >
+            <option value="">{t('allDistricts')}</option>
+            {DISTRICTS.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.names[lang]}
+              </option>
+            ))}
+          </select>
+          <select
+            value={filters.kind}
+            aria-label={t('kind')}
+            onChange={(e) => setFilters({ ...filters, kind: e.target.value as VenueKind | '' })}
+          >
+            <option value="">{t('allKinds')}</option>
+            {KINDS.map((k) => (
+              <option key={k.id} value={k.id}>
+                {k.names[lang]}
+              </option>
+            ))}
+          </select>
+          <label className="check">
+            <input type="checkbox" checked={filters.verified} onChange={(e) => setFilters({ ...filters, verified: e.target.checked })} />
+            ✓ {t('onlyVerified')}
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={filters.free} onChange={(e) => setFilters({ ...filters, free: e.target.checked })} />
+            {t('onlyFree')}
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={filters.osm} onChange={(e) => setFilters({ ...filters, osm: e.target.checked })} />
+            {t('showOsm')}
+          </label>
+          {n > 0 && (
+            <button className="btn btn--link" onClick={() => setFilters({ ...EMPTY_FILTERS, q: filters.q })}>
+              {t('reset')}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const PAGE = 60;
+
+export function VenueList({
+  venues,
+  userPos,
+  onSelect,
+}: {
+  venues: ListedVenue[];
+  userPos?: { lat: number; lng: number } | undefined;
+  onSelect: (id: string) => void;
+}) {
+  const { t, lang } = useLang();
+  const [limit, setLimit] = useState(PAGE);
+  const rows = venues.map((v) => ({ v, d: userPos ? distance(userPos.lat, userPos.lng, v.lat, v.lng) : undefined }));
+  rows.sort((a, b) => {
+    if (a.d !== undefined && b.d !== undefined) return a.d - b.d;
+    // Yours first (checked, with photos), then named imported places, then unnamed ones.
+    const rank = (v: ListedVenue) => (v.verifiedAt ? 0 : v.status !== 'osm' ? 1 : v.name ? 2 : 3);
+    return rank(a.v) - rank(b.v) || a.v.name.localeCompare(b.v.name, 'az');
+  });
+  return (
+    <div className="list">
+      <div className="list-count">{t('venuesCount', { n: venues.length })}</div>
+      {!venues.length && <p className="empty">{t('nothingFound')}</p>}
+      {rows.slice(0, limit).map(({ v, d }) => (
+        <button key={v.id} className="card" onClick={() => onSelect(v.id)}>
+          {v.photos[0] ? (
+            <Photo id={v.photos[0]} thumb alt="" className="card-photo" />
+          ) : (
+            <div className="card-photo card-photo--empty" style={{ '--c': SPORT_BY_ID[v.sports[0] ?? 'other'].color } as React.CSSProperties}>
+              {SPORT_BY_ID[v.sports[0] ?? 'other'].emoji}
+            </div>
+          )}
+          <div className="card-body">
+            <div className="card-title">{displayName(v, lang, t('unnamed'))}</div>
+            <div className="card-meta">
+              {v.sports.map((s) => SPORT_BY_ID[s].emoji).join(' ')}
+              {v.district ? ` · ${DISTRICT_BY_ID[v.district].names[lang]}` : ''}
+              {d !== undefined ? ` · ${formatDistance(d, t)}` : ''}
+            </div>
+            <StatusBadge v={v} />
+          </div>
+        </button>
+      ))}
+      {rows.length > limit && (
+        <button className="btn btn--ghost btn--wide" onClick={() => setLimit(limit + PAGE)}>
+          {t('showMore')}
+        </button>
+      )}
+    </div>
+  );
+}

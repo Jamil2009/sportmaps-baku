@@ -1,0 +1,63 @@
+import { DISTRICT_BY_ID, SPORT_BY_ID } from './catalog';
+import { nearestMetro } from './geo';
+import { fold } from './search';
+import type { DistrictShape, Lang, ListedVenue, MetroStation, Venue, VenueStatus } from './types';
+
+export interface DataSet {
+  osm: Venue[];
+  published: Venue[];
+  districts: DistrictShape[];
+  metro: MetroStation[];
+}
+
+async function getJson<T>(file: string, fallback: T): Promise<T> {
+  try {
+    const res = await fetch(`${import.meta.env.BASE_URL}data/${file}`, { cache: 'no-cache' });
+    if (!res.ok) return fallback;
+    return (await res.json()) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+export async function loadDataSet(): Promise<DataSet> {
+  const [osm, published, districts, metro] = await Promise.all([
+    getJson<{ venues: Venue[] }>('osm-venues.json', { venues: [] }),
+    getJson<{ venues: Venue[] }>('venues.json', { venues: [] }),
+    getJson<DistrictShape[]>('districts.json', []),
+    getJson<MetroStation[]>('metro.json', []),
+  ]);
+  return { osm: osm.venues, published: published.venues, districts, metro };
+}
+
+function haystack(v: Venue, metro: MetroStation[]): string {
+  const parts = [v.name, v.address, v.landmark, v.settlement, v.description, v.instagram];
+  if (v.district) parts.push(...Object.values(DISTRICT_BY_ID[v.district].names));
+  for (const s of v.sports) parts.push(...Object.values(SPORT_BY_ID[s].names));
+  const m = nearestMetro(v.lat, v.lng, metro, 1500);
+  if (m) parts.push(m.station.name, m.station.ru, m.station.en);
+  return fold(parts.filter(Boolean).join(' '));
+}
+
+/** Imported < published < local drafts; tombstones hide a venue. */
+export function mergeVenues(data: DataSet, local: Venue[]): ListedVenue[] {
+  const byId = new Map<string, { v: Venue; status: VenueStatus }>();
+  for (const v of data.osm) byId.set(v.id, { v, status: 'osm' });
+  for (const v of data.published) byId.set(v.id, { v, status: 'published' });
+  for (const v of local) byId.set(v.id, { v, status: 'draft' });
+  const out: ListedVenue[] = [];
+  for (const { v, status } of byId.values()) {
+    if (v.deleted) continue;
+    out.push({ ...v, status, haystack: haystack(v, data.metro) });
+  }
+  return out;
+}
+
+/** "Futbol meydançası", or the name if there is one. */
+export function displayName(v: Venue, lang: Lang, unnamed: string): string {
+  if (v.name.trim()) return v.name;
+  const sport = SPORT_BY_ID[v.sports[0] ?? 'other'];
+  return v.sports[0] && v.sports[0] !== 'other' ? `${sport.names[lang]} · ${unnamed}` : unnamed;
+}
+
+export const today = () => new Date().toISOString().slice(0, 10);

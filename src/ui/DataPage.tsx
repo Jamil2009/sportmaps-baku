@@ -1,0 +1,161 @@
+import { useEffect, useRef, useState } from 'react';
+import { displayName } from '../core/data';
+import { forgetPhotoUrls } from '../core/photos';
+import { clearLocal } from '../core/store';
+import { canPublishToRepo, exportDrafts, importDrafts, publishToRepo } from '../core/transfer';
+import type { Venue } from '../core/types';
+import { useLang } from '../i18n';
+import { go } from '../router';
+
+interface Props {
+  drafts: Venue[];
+  published: Venue[];
+  osmCount: number;
+  onChanged: (reloadData: boolean) => void;
+}
+
+export function DataPage({ drafts, published, osmCount, onChanged }: Props) {
+  const { t, lang } = useLang();
+  const [note, setNote] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const [canPublish, setCanPublish] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    void canPublishToRepo().then(setCanPublish);
+  }, []);
+
+  const run = async (fn: () => Promise<string>) => {
+    setBusy(true);
+    setNote(undefined);
+    try {
+      setNote(await fn());
+    } catch (e) {
+      setNote(t('error', { msg: e instanceof Error ? e.message : String(e) }));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const doExport = () =>
+    run(async () => {
+      const { file, venues, photos } = await exportDrafts();
+      if (navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: file.name });
+          return `✓ ${file.name}`;
+        } catch {
+          // share cancelled: download instead
+        }
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(file);
+      a.download = file.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      return `✓ ${file.name} (${venues} / ${photos})`;
+    });
+
+  const doImport = (file: File) =>
+    run(async () => {
+      const r = await importDrafts(file);
+      onChanged(false);
+      return t('imported', { v: r.venues, p: r.photos });
+    });
+
+  const doPublish = () =>
+    run(async () => {
+      const r = await publishToRepo(published);
+      forgetPhotoUrls();
+      onChanged(true);
+      return t('publishedOk', { n: r.venues });
+    });
+
+  const doClear = () => {
+    if (!confirm(t('confirmClear'))) return;
+    void run(async () => {
+      await clearLocal();
+      forgetPhotoUrls();
+      onChanged(false);
+      return '✓';
+    });
+  };
+
+  return (
+    <div className="page">
+      <header className="form-head">
+        <button className="btn btn--ghost" onClick={() => go('/')}>
+          ← {t('map')}
+        </button>
+        <h2>{t('dataTitle')}</h2>
+        <span />
+      </header>
+
+      <section>
+        <p>
+          <strong>{t('draftsCount', { n: drafts.length })}</strong>
+        </p>
+        <p className="muted">{t('publishedCount', { n: published.filter((v) => !v.deleted).length, m: osmCount })}</p>
+        {drafts.length === 0 ? (
+          <p className="muted">{t('noDrafts')}</p>
+        ) : (
+          <ul className="draft-list">
+            {drafts.map((v) => (
+              <li key={v.id}>
+                {v.deleted ? '🗑 ' : '✎ '}
+                <a href={`#/v/${encodeURIComponent(v.id)}`}>{displayName(v, lang, t('unnamed'))}</a>
+                {v.photos.length ? ` · 📷 ${v.photos.length}` : ''}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="data-actions">
+        <div>
+          <button className="btn" disabled={busy || !drafts.length} onClick={() => void doExport()}>
+            📤 {t('exportDrafts')}
+          </button>
+          <p className="hint">{t('exportHint')}</p>
+        </div>
+        <div>
+          <button className="btn" disabled={busy} onClick={() => fileInput.current?.click()}>
+            📥 {t('importDrafts')}
+          </button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".zip,application/zip"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (f) void doImport(f);
+            }}
+          />
+        </div>
+        <div>
+          <button className="btn btn--primary" disabled={busy || !canPublish || !drafts.length} onClick={() => void doPublish()}>
+            🚀 {t('publish')}
+          </button>
+          <p className="hint">{canPublish ? t('publishHint') : t('publishOnlyDev')}</p>
+        </div>
+        {note && <p className="note">{note}</p>}
+        {drafts.length > 0 && (
+          <button className="btn btn--link btn--danger" disabled={busy} onClick={doClear}>
+            {t('clearDrafts')}
+          </button>
+        )}
+      </section>
+
+      <section>
+        <h3>{t('howItWorks')}</h3>
+        <ol className="how">
+          <li>{t('how1')}</li>
+          <li>{t('how2')}</li>
+          <li>{t('how3')}</li>
+        </ol>
+      </section>
+    </div>
+  );
+}
