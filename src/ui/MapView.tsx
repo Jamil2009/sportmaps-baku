@@ -29,11 +29,12 @@ function venueIcon(v: ListedVenue, selected: boolean): L.DivIcon {
 interface Props {
   venues: ListedVenue[];
   selectedId?: string | undefined;
-  userPos?: { lat: number; lng: number } | undefined;
+  userPos?: { lat: number; lng: number; label?: string } | undefined;
+  radiusKm?: number;
   onSelect: (id: string) => void;
 }
 
-export function MapView({ venues, selectedId, userPos, onSelect }: Props) {
+export function MapView({ venues, selectedId, userPos, radiusKm = 0, onSelect }: Props) {
   const { t, lang } = useLang();
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -129,11 +130,20 @@ export function MapView({ venues, selectedId, userPos, onSelect }: Props) {
     if (!m || !g) return;
     g.clearLayers();
     if (!userPos) return;
+    if (radiusKm) {
+      const circle = L.circle([userPos.lat, userPos.lng], {
+        radius: radiusKm * 1000,
+        color: '#2563eb',
+        weight: 1.5,
+        fillOpacity: 0.06,
+        interactive: false,
+      }).addTo(g);
+      m.flyToBounds(circle.getBounds(), { duration: 0.6, padding: [20, 20] });
+    } else m.flyTo([userPos.lat, userPos.lng], Math.max(m.getZoom(), 14), { duration: 0.6 });
     L.circleMarker([userPos.lat, userPos.lng], { radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 })
-      .bindTooltip(t('nearMe'))
+      .bindTooltip(userPos.label ?? t('myLocation'))
       .addTo(g);
-    m.flyTo([userPos.lat, userPos.lng], Math.max(m.getZoom(), 14), { duration: 0.6 });
-  }, [userPos]);
+  }, [userPos, radiusKm]);
 
   return <div ref={el} className="map" role="application" aria-label={t('map')} />;
 }

@@ -873,3 +873,94 @@ a {
     grid-template-columns: 100px 1fr;
   }
 }
+
+/* Near me */
+.near {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 12px 0;
+  background: var(--card);
+}
+.near-btn {
+  width: 100%;
+  font-weight: 600;
+  min-height: 46px;
+}
+.near-form {
+  display: flex;
+  gap: 6px;
+}
+.near-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.near-results {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.near-results button {
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: none;
+  padding: 9px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.near-results button:hover {
+  background: var(--bg);
+}
+.near--set {
+  flex-direction: row;
+  align-items: center;
+  padding-bottom: 4px;
+}
+.near-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: #1d4ed8;
+}
+.near--set select {
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+}
+.card-title {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+.card-title > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.card-dist {
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1d4ed8;
+}
+@media (max-width: 800px) {
+  .near {
+    padding: 8px 10px 0;
+  }
+  .near-btn {
+    min-height: 40px;
+  }
+}

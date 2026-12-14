@@ -8,8 +8,20 @@ import { useToast } from './ui/bits';
 import { applyFilters, EMPTY_FILTERS, FilterBar, VenueList, type Filters } from './ui/Browse';
 import { DataPage } from './ui/DataPage';
 import { MapView } from './ui/MapView';
+import { locate, NearBar, type Near } from './ui/NearBar';
 import { VenueDetail } from './ui/VenueDetail';
 import { VenueForm } from './ui/VenueForm';
+
+const NEAR_KEY = 'sportmaps.near';
+
+function loadNear(): Near | undefined {
+  try {
+    const n = JSON.parse(localStorage.getItem(NEAR_KEY) ?? 'null') as Near | null;
+    return n && typeof n.lat === 'number' && typeof n.lng === 'number' ? n : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 export function App() {
   const [lang, setLangState] = useState<Lang>(initialLang);
@@ -27,7 +39,7 @@ export function App() {
   const [data, setData] = useState<DataSet>();
   const [drafts, setDrafts] = useState<Venue[]>([]);
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
-  const [userPos, setUserPos] = useState<{ lat: number; lng: number }>();
+  const [near, setNearState] = useState<Near | undefined>(loadNear);
   const [listOpen, setListOpen] = useState(false);
   const [toast, showToast] = useToast();
 
@@ -46,16 +58,30 @@ export function App() {
   }, [reload]);
 
   const venues = useMemo(() => (data ? mergeVenues(data, drafts) : []), [data, drafts]);
-  const visible = useMemo(() => applyFilters(venues, filters), [venues, filters]);
+  const visible = useMemo(() => applyFilters(venues, filters, near), [venues, filters, near]);
   const selectedId = route.name === 'venue' ? route.id : undefined;
   const selected = venues.find((v) => v.id === selectedId);
 
-  const locateMe = () =>
-    navigator.geolocation?.getCurrentPosition(
-      (p) => setUserPos({ lat: p.coords.latitude, lng: p.coords.longitude }),
-      () => showToast(t('geoDenied')),
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 },
-    );
+  // The chosen point stays on this device only (localStorage), so the app reopens "near me".
+  const setNear = (n: Near | undefined, openList = true) => {
+    setNearState(n);
+    if (n) localStorage.setItem(NEAR_KEY, JSON.stringify(n));
+    else localStorage.removeItem(NEAR_KEY);
+    if (n && openList) setListOpen(true);
+  };
+  const locateMe = () => locate((n) => setNear(n), () => showToast(t('geoDenied')));
+
+  // If location access was granted before, open straight at the user's current position.
+  useEffect(() => {
+    if (near?.label) return;
+    void navigator.permissions
+      ?.query({ name: 'geolocation' })
+      .then((p) => {
+        if (p.state === 'granted') locate((n) => setNear(n, false), () => {});
+      })
+      .catch(() => {});
+    // once, on start
+  }, []); // eslint-disable-line
 
   const remove = async (v: ListedVenue) => {
     if (!confirm(v.source === 'osm' ? t('confirmHide') : t('confirmDelete'))) return;
@@ -121,10 +147,18 @@ export function App() {
             <VenueDetail venue={selected} metro={data.metro} onClose={() => go('/')} onDelete={(v) => void remove(v)} toast={showToast} />
           ) : (
             <>
+              <NearBar
+                near={near}
+                radius={filters.radius}
+                metro={data.metro}
+                onNear={(n) => setNear(n)}
+                onRadius={(radius) => setFilters({ ...filters, radius })}
+                onError={showToast}
+              />
               <FilterBar filters={filters} setFilters={setFilters} />
               <VenueList
                 venues={visible}
-                userPos={userPos}
+                userPos={near}
                 onSelect={(id) => {
                   setListOpen(false);
                   go(`/v/${encodeURIComponent(id)}`);
@@ -137,7 +171,7 @@ export function App() {
           )}
         </aside>
         <main className="map-area">
-          <MapView venues={visible} selectedId={selectedId} userPos={userPos} onSelect={(id) => go(`/v/${encodeURIComponent(id)}`)} />
+          <MapView venues={visible} selectedId={selectedId} userPos={near} radiusKm={filters.radius} onSelect={(id) => go(`/v/${encodeURIComponent(id)}`)} />
           <div className="fabs">
             <button className="fab fab--small" onClick={locateMe} title={t('nearMe')} aria-label={t('nearMe')}>
               ◎

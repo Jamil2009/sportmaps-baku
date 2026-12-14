@@ -15,11 +15,13 @@ export interface Filters {
   verified: boolean;
   free: boolean;
   osm: boolean;
+  /** km around the chosen point; 0 = any. */
+  radius: number;
 }
 
-export const EMPTY_FILTERS: Filters = { q: '', sports: [], district: '', kind: '', verified: false, free: false, osm: true };
+export const EMPTY_FILTERS: Filters = { q: '', sports: [], district: '', kind: '', verified: false, free: false, osm: true, radius: 0 };
 
-export function applyFilters(venues: ListedVenue[], f: Filters): ListedVenue[] {
+export function applyFilters(venues: ListedVenue[], f: Filters, near?: { lat: number; lng: number }): ListedVenue[] {
   return venues.filter(
     (v) =>
       (!f.sports.length || v.sports.some((s) => f.sports.includes(s))) &&
@@ -28,7 +30,8 @@ export function applyFilters(venues: ListedVenue[], f: Filters): ListedVenue[] {
       (!f.verified || !!v.verifiedAt) &&
       (!f.free || v.free) &&
       (f.osm || v.status !== 'osm' || !!v.verifiedAt) &&
-      (!f.q.trim() || matches(v.haystack, f.q)),
+      (!f.q.trim() || matches(v.haystack, f.q)) &&
+      (!f.radius || !near || distance(near.lat, near.lng, v.lat, v.lng) <= f.radius * 1000),
   );
 }
 
@@ -112,7 +115,7 @@ export function FilterBar({ filters, setFilters }: { filters: Filters; setFilter
             {t('showOsm')}
           </label>
           {n > 0 && (
-            <button className="btn btn--link" onClick={() => setFilters({ ...EMPTY_FILTERS, q: filters.q })}>
+            <button className="btn btn--link" onClick={() => setFilters({ ...EMPTY_FILTERS, q: filters.q, radius: filters.radius })}>
               {t('reset')}
             </button>
           )}
@@ -156,11 +159,13 @@ export function VenueList({
             </div>
           )}
           <div className="card-body">
-            <div className="card-title">{displayName(v, lang, t('unnamed'))}</div>
+            <div className="card-title">
+              <span>{displayName(v, lang, t('unnamed'))}</span>
+              {d !== undefined && <span className="card-dist">{formatDistance(d, t)}</span>}
+            </div>
             <div className="card-meta">
               {v.sports.map((s) => SPORT_BY_ID[s].emoji).join(' ')}
               {v.district ? ` · ${DISTRICT_BY_ID[v.district].names[lang]}` : ''}
-              {d !== undefined ? ` · ${formatDistance(d, t)}` : ''}
             </div>
             <StatusBadge v={v} />
           </div>
