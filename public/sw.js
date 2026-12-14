@@ -12,6 +12,12 @@ self.addEventListener('activate', (e) =>
   ),
 );
 
+self.addEventListener('message', (e) => {
+  if (e.data?.type !== 'precache' || !Array.isArray(e.data.urls)) return;
+  const urls = e.data.urls.filter((u) => typeof u === 'string' && u.startsWith(self.location.origin));
+  e.waitUntil(caches.open(CACHE).then((cache) => Promise.all(urls.map((u) => cache.add(u).catch(() => {})))));
+});
+
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   const url = new URL(req.url);

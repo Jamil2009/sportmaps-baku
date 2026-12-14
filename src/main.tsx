@@ -11,5 +11,24 @@ createRoot(document.getElementById('root')!).render(
 
 // Offline app shell for the built site (not in development, where it would cache stale code).
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  void navigator.serviceWorker.register(`./sw.js?v=${__BUILD_ID__}`);
+  window.addEventListener('load', () => {
+    navigator.serviceWorker
+      .register(`./sw.js?v=${__BUILD_ID__}`)
+      .then(() => navigator.serviceWorker.ready)
+      .then((registration) => {
+        // Files this first visit loaded before the worker existed: hand them over, so the app
+        // opens offline after a single visit (important on site, with weak mobile internet).
+        const urls = [
+          location.href.split('#')[0]!,
+          ...performance
+            .getEntriesByType('resource')
+            .map((e) => e.name)
+            .filter((u) => u.startsWith(location.origin)),
+        ];
+        registration.active?.postMessage({ type: 'precache', urls });
+      })
+      .catch(() => {
+        // No offline mode (private window, unsupported browser): the site still works online.
+      });
+  });
 }
