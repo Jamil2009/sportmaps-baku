@@ -2,6 +2,8 @@
 
 Карта и справочник спортивных мест Баку: футбольные поля и стадионы, баскетбольные площадки, залы бокса, ММА, борьбы, дзюдо и другие. У каждого места есть фото, адрес, контакты, Instagram и отметка «✓ проверено лично» с датой.
 
+**Сайт:** https://jamil2009.github.io/sportmaps-baku/
+
 *A map of sports venues in Baku — pitches, courts, boxing / MMA / wrestling gyms — with photos, contacts and in-person verification. UI in Azerbaijani, Russian, English and Chinese.*
 
 ## Что умеет

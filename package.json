@@ -5,6 +5,11 @@
   "description": "Map and directory of sports venues in Baku: football pitches, courts, boxing, MMA and wrestling gyms — with photos, contacts and in-person verification.",
   "author": "Jamil Faraj",
   "license": "MIT",
+  "homepage": "https://jamil2009.github.io/sportmaps-baku/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Jamil2009/sportmaps-baku.git"
+  },
   "type": "module",
   "engines": {
     "node": ">=20.19"
