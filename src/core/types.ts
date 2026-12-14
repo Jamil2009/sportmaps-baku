@@ -89,8 +89,33 @@ export interface Venue {
   osmId?: string;
   createdAt: string;
   updatedAt: string;
+  /** Sections (boxing, gym, wrestling…) with prices and schedules. A venue is listed under
+   *  every sport in `sports`, which always includes the sports of its sections. */
+  sections?: Section[];
   /** Tombstone: hides a published or imported venue. */
   deleted?: boolean;
+}
+
+export type Audience = 'kids' | 'adults' | 'women';
+
+/** One recurring training time: days are 1 = Monday … 7 = Sunday; times "HH:MM". */
+export interface Session {
+  days: number[];
+  start: string;
+  end?: string;
+  /** "Beginners", "Kids 7–10", "Competition team". */
+  group?: string;
+}
+
+export interface Section {
+  id: string;
+  sport: SportId;
+  price?: string;
+  ages?: string;
+  audience: Audience[];
+  coach?: string;
+  sessions: Session[];
+  note?: string;
 }
 
 /** osm = imported, published = in the repo, draft = changed on this device and not yet published. */

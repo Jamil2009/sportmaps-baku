@@ -32,6 +32,7 @@ export async function loadDataSet(): Promise<DataSet> {
 
 function haystack(v: Venue, metro: MetroStation[]): string {
   const parts = [v.name, v.address, v.landmark, v.settlement, v.description, v.instagram];
+  for (const s of v.sections ?? []) parts.push(s.coach, s.note, ...s.sessions.map((x) => x.group));
   if (v.district) parts.push(...Object.values(DISTRICT_BY_ID[v.district].names));
   for (const s of v.sports) parts.push(...Object.values(SPORT_BY_ID[s].names));
   const m = nearestMetro(v.lat, v.lng, metro, 1500);

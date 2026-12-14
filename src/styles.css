@@ -964,3 +964,179 @@ a {
     min-height: 40px;
   }
 }
+
+/* Sections */
+.sections h3 {
+  margin: 16px 0 8px;
+  font-size: 16px;
+}
+.section-card {
+  --c: var(--green);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--c);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.section-price {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.section-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.sessions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sessions li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 3px 0;
+  font-size: 14px;
+}
+.sessions li.is-today {
+  font-weight: 600;
+}
+.session-time {
+  font-variant-numeric: tabular-nums;
+}
+.today-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  background: #2563eb;
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+.section-coach {
+  font-size: 14px;
+}
+.today-line {
+  font-size: 13px;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+.today-line--now {
+  color: #15803d;
+}
+.detail > .today-line {
+  display: block;
+  margin: 6px 0 2px;
+}
+
+/* Sections editor */
+.sections-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+.section-edit {
+  --c: var(--green);
+  width: 100%;
+  min-width: 0; /* fieldsets otherwise refuse to shrink on narrow phones */
+  margin: 0;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--c);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.section-edit-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.section-edit-head select {
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  font-weight: 600;
+  font-size: 16px;
+}
+.field-label {
+  font-size: 14px;
+  color: var(--muted);
+}
+.section-edit .chips {
+  margin: 4px 0 0;
+}
+.session-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--bg);
+}
+.days {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.days button {
+  flex: 1 0 34px;
+  max-width: 52px;
+  padding: 6px 2px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  cursor: pointer;
+  font-size: 13px;
+}
+.days button.on {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+  font-weight: 600;
+}
+.session-times {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.session-times input {
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  font-size: 16px;
+}
+.session-group {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+.session-times input[type='time'] {
+  width: 7.2em;
+}
+.section-note {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.section-note input {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 16px;
+}

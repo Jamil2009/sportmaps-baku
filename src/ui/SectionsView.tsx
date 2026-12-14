@@ -1,0 +1,80 @@
+import { SPORT_BY_ID } from '../core/catalog';
+import { formatDays, formatTime, todayStatus, weekday } from '../core/schedule';
+import type { Audience, Section } from '../core/types';
+import { useLang, type Key } from '../i18n';
+
+const AUD_KEY: Record<Audience, Key> = { kids: 'audKids', adults: 'audAdults', women: 'audWomen' };
+
+/** The sections of a venue as cards: sport, price, who it is for, schedule, coach. */
+export function SectionsView({ sections }: { sections: Section[] }) {
+  const { t, lang } = useLang();
+  const today = weekday(new Date());
+  return (
+    <section className="sections">
+      <h3>{t('sections')}</h3>
+      {sections.map((s) => {
+        const sport = SPORT_BY_ID[s.sport];
+        return (
+          <div key={s.id} className="section-card" style={{ '--c': sport.color } as React.CSSProperties}>
+            <div className="section-head">
+              <strong>
+                {sport.emoji} {sport.names[lang]}
+              </strong>
+              {s.price && <span className="section-price">{s.price}</span>}
+            </div>
+            {(s.audience.length > 0 || s.ages) && (
+              <div className="section-tags">
+                {s.audience.map((a) => (
+                  <span key={a} className="badge badge--muted">
+                    {t(AUD_KEY[a])}
+                  </span>
+                ))}
+                {s.ages && (
+                  <span className="badge badge--muted">
+                    {t('ages')}: {s.ages}
+                  </span>
+                )}
+              </div>
+            )}
+            {s.sessions.length > 0 && (
+              <ul className="sessions">
+                {s.sessions.map((x, i) => (
+                  <li key={i} className={x.days.includes(today) ? 'is-today' : ''}>
+                    <span>{formatDays(x.days, lang, t('everyDay'))}</span>
+                    <span className="session-time">{formatTime(x)}</span>
+                    {x.group && <span className="muted">{x.group}</span>}
+                    {x.days.includes(today) && <span className="today-tag">{t('today')}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {s.coach && (
+              <div className="section-coach">
+                👤 {t('coach')}: {s.coach}
+              </div>
+            )}
+            {s.note && <div className="muted">{s.note}</div>}
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
+/** One line for lists: "Now: Boxing, until 20:30" or "Today 19:00 · Boxing". */
+export function TodayLine({ sections }: { sections: Section[] | undefined }) {
+  const { t, lang } = useLang();
+  const status = todayStatus(sections, new Date());
+  if (!status) return null;
+  const name = (sport: keyof typeof SPORT_BY_ID) => `${SPORT_BY_ID[sport].emoji} ${SPORT_BY_ID[sport].names[lang]}`;
+  if (status.running) {
+    const r = status.running;
+    return (
+      <span className="today-line today-line--now">
+        ● {t('nowRunning', { what: name(r.sport), end: r.session.end ?? '…' })}
+      </span>
+    );
+  }
+  const n = status.next!;
+  return <span className="today-line">🕒 {t('nextToday', { time: n.session.start, what: name(n.sport) })}</span>;
+}

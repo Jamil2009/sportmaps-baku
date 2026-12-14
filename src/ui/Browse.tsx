@@ -6,6 +6,8 @@ import { matches } from '../core/search';
 import type { DistrictId, ListedVenue, SportId, VenueKind } from '../core/types';
 import { useLang } from '../i18n';
 import { formatDistance, Photo, StatusBadge } from './bits';
+import { TodayLine } from './SectionsView';
+import { hasTrainingToday, isForKids } from '../core/schedule';
 
 export interface Filters {
   q: string;
@@ -15,13 +17,16 @@ export interface Filters {
   verified: boolean;
   free: boolean;
   osm: boolean;
+  today: boolean;
+  kids: boolean;
   /** km around the chosen point; 0 = any. */
   radius: number;
 }
 
-export const EMPTY_FILTERS: Filters = { q: '', sports: [], district: '', kind: '', verified: false, free: false, osm: true, radius: 0 };
+export const EMPTY_FILTERS: Filters = { q: '', sports: [], district: '', kind: '', verified: false, free: false, today: false, kids: false, osm: true, radius: 0 };
 
 export function applyFilters(venues: ListedVenue[], f: Filters, near?: { lat: number; lng: number }): ListedVenue[] {
+  const now = new Date();
   return venues.filter(
     (v) =>
       (!f.sports.length || v.sports.some((s) => f.sports.includes(s))) &&
@@ -29,6 +34,8 @@ export function applyFilters(venues: ListedVenue[], f: Filters, near?: { lat: nu
       (!f.kind || v.kind === f.kind) &&
       (!f.verified || !!v.verifiedAt) &&
       (!f.free || v.free) &&
+      (!f.today || hasTrainingToday(v, now)) &&
+      (!f.kids || isForKids(v)) &&
       (f.osm || v.status !== 'osm' || !!v.verifiedAt) &&
       (!f.q.trim() || matches(v.haystack, f.q)) &&
       (!f.radius || !near || distance(near.lat, near.lng, v.lat, v.lng) <= f.radius * 1000),
@@ -36,7 +43,7 @@ export function applyFilters(venues: ListedVenue[], f: Filters, near?: { lat: nu
 }
 
 const activeCount = (f: Filters) =>
-  f.sports.length + Number(!!f.district) + Number(!!f.kind) + Number(f.verified) + Number(f.free) + Number(!f.osm);
+  f.sports.length + Number(!!f.district) + Number(!!f.kind) + Number(f.verified) + Number(f.free) + Number(f.today) + Number(f.kids) + Number(!f.osm);
 
 export function FilterBar({ filters, setFilters }: { filters: Filters; setFilters: (f: Filters) => void }) {
   const { t, lang } = useLang();
@@ -111,6 +118,14 @@ export function FilterBar({ filters, setFilters }: { filters: Filters; setFilter
             {t('onlyFree')}
           </label>
           <label className="check">
+            <input type="checkbox" checked={filters.today} onChange={(e) => setFilters({ ...filters, today: e.target.checked })} />
+            🕒 {t('filterToday')}
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={filters.kids} onChange={(e) => setFilters({ ...filters, kids: e.target.checked })} />
+            🧒 {t('filterKids')}
+          </label>
+          <label className="check">
             <input type="checkbox" checked={filters.osm} onChange={(e) => setFilters({ ...filters, osm: e.target.checked })} />
             {t('showOsm')}
           </label>
@@ -167,6 +182,7 @@ export function VenueList({
               {v.sports.map((s) => SPORT_BY_ID[s].emoji).join(' ')}
               {v.district ? ` · ${DISTRICT_BY_ID[v.district].names[lang]}` : ''}
             </div>
+            <TodayLine sections={v.sections} />
             <StatusBadge v={v} />
           </div>
         </button>

@@ -7,6 +7,7 @@ import type { ListedVenue, MetroStation } from '../core/types';
 import { useLang } from '../i18n';
 import { go, venueLink } from '../router';
 import { formatDistance, Photo, SportChip, StatusBadge } from './bits';
+import { SectionsView, TodayLine } from './SectionsView';
 
 interface Props {
   venue: ListedVenue;
@@ -75,6 +76,7 @@ export function VenueDetail({ venue: v, metro, onClose, onDelete, toast }: Props
         {v.district ? ` · ${DISTRICT_BY_ID[v.district].names[lang]}` : ''}
       </div>
       <StatusBadge v={v} />
+      <TodayLine sections={v.sections} />
       <div className="chips">
         {v.sports.map((s) => (
           <SportChip key={s} id={s} />
@@ -139,6 +141,8 @@ export function VenueDetail({ venue: v, metro, onClose, onDelete, toast }: Props
           </div>
         )}
       </dl>
+
+      {v.sections && v.sections.length > 0 && <SectionsView sections={v.sections} />}
 
       {v.features.length > 0 && (
         <div className="chips">

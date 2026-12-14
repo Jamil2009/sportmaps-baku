@@ -5,13 +5,15 @@ import { distance, findDistrict } from '../core/geo';
 import { reverseGeocode } from '../core/nominatim';
 import { formatPhone, isMobile, normalizePhone } from '../core/phone';
 import { addPhoto, newId } from '../core/photos';
+import { allSports, cleanSections } from '../core/schedule';
 import { parsePaste } from '../core/smartPaste';
 import { saveLocalVenue } from '../core/store';
-import type { DistrictId, DistrictShape, FeatureId, ListedVenue, Source, SportId, Venue, VenueKind } from '../core/types';
+import type { DistrictId, DistrictShape, FeatureId, ListedVenue, Section, Source, SportId, Venue, VenueKind } from '../core/types';
 import { useLang } from '../i18n';
 import { go } from '../router';
 import { formatDistance, Photo } from './bits';
 import { LocationPicker, type LatLng } from './LocationPicker';
+import { SectionsEditor } from './SectionsEditor';
 
 interface Props {
   initial?: ListedVenue | undefined;
@@ -46,6 +48,7 @@ export function VenueForm({ initial, venues, districts, onSaved, onCancel }: Pro
   const [pitchSize, setPitchSize] = useState(initial?.pitchSize ?? '');
   const [surface, setSurface] = useState(initial?.surface ?? '');
   const [features, setFeatures] = useState<FeatureId[]>(initial?.features ?? []);
+  const [sections, setSections] = useState<Section[]>(initial?.sections ?? []);
   const [description, setDescription] = useState(initial?.description ?? '');
   const [source, setSource] = useState<Source>(initial?.source ?? 'visit');
   const [verifiedToday, setVerifiedToday] = useState(!initial);
@@ -139,7 +142,9 @@ export function VenueForm({ initial, venues, districts, onSaved, onCancel }: Pro
   const save = async () => {
     setError(undefined);
     if (!pos) return setError(t('needLocation'));
-    if (!sports.length) return setError(t('needSport'));
+    const cleanedSections = cleanSections(sections);
+    const venueSports = allSports(sports, cleanedSections);
+    if (!venueSports.length) return setError(t('needSport'));
     setBusy(true);
     const now = new Date().toISOString();
     const phoneE = normalizePhone(phone);
@@ -164,11 +169,12 @@ export function VenueForm({ initial, venues, districts, onSaved, onCancel }: Pro
       description: description.trim(),
       verifiedAt,
       osmId: initial?.osmId,
+      sections: cleanedSections.length ? cleanedSections : undefined,
     };
     const v = {
       id: initial?.id ?? newId('v_'),
       name: name.trim(),
-      sports,
+      sports: venueSports,
       kind,
       lat: Math.round(pos.lat * 1e6) / 1e6,
       lng: Math.round(pos.lng * 1e6) / 1e6,
@@ -278,6 +284,11 @@ export function VenueForm({ initial, venues, districts, onSaved, onCancel }: Pro
             </button>
           ))}
         </div>
+      </section>
+
+      <section>
+        <h3>{t('sections')}</h3>
+        <SectionsEditor sections={sections} sports={sports} onChange={setSections} />
       </section>
 
       <section>
