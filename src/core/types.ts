@@ -89,6 +89,8 @@ export interface Venue {
   osmId?: string;
   /** Where the information came from (a federation list, the club's site…). */
   sourceUrl?: string;
+  /** The place on Google Maps (a link the owner shared): photos, reviews and phone are there. */
+  mapsUrl?: string;
   createdAt: string;
   updatedAt: string;
   /** Sections (boxing, gym, wrestling…) with prices and schedules. A venue is listed under

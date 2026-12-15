@@ -135,6 +135,12 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
             {t('website')}
           </a>
         )}
+        {v.mapsUrl && (
+          <a className="action" href={v.mapsUrl} target="_blank" rel="noopener noreferrer" title={t('googleMapsHint')}>
+            <span aria-hidden="true">🗺️</span>
+            Google Maps
+          </a>
+        )}
         <button className="action" onClick={share}>
           <span aria-hidden="true">🔗</span>
           {t('share')}

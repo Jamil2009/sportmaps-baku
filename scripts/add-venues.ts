@@ -29,6 +29,8 @@ interface Entry {
   phone?: string;
   hours?: string;
   source?: string;
+  /** The Google Maps link the owner shared. */
+  mapsUrl?: string;
   /** Known coordinates (skip the lookup). */
   lat?: number;
   lng?: number;
@@ -134,6 +136,7 @@ for (const e of entries) {
       ...(!v.website && website ? { website } : {}),
       ...(!v.instagram && e.instagram ? { instagram: e.instagram } : {}),
       ...(!v.sourceUrl && sourceUrl ? { sourceUrl } : {}),
+      ...(!v.mapsUrl && e.mapsUrl ? { mapsUrl: e.mapsUrl } : {}),
     };
     byId.set(v.id, merged);
     report.merged.push(`${e.name} → ${v.name} (${Math.round(twin.d)} m)`);
@@ -160,6 +163,7 @@ for (const e of entries) {
     ...(website ? { website } : {}),
     ...(e.instagram ? { instagram: e.instagram } : {}),
     ...(sourceUrl ? { sourceUrl } : {}),
+    ...(e.mapsUrl ? { mapsUrl: e.mapsUrl } : {}),
   };
   byId.set(v.id, v);
   report.added.push(`${e.name} (${how})`);

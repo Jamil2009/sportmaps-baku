@@ -99,6 +99,8 @@ export function cleanVenue(raw: unknown): Venue | undefined {
   const site = safeUrl(r['website']);
   const sourceUrl = safeUrl(r['sourceUrl']);
   if (sourceUrl) v.sourceUrl = sourceUrl;
+  const mapsUrl = safeUrl(r['mapsUrl']);
+  if (mapsUrl && /^https:\/\/(maps\.app\.goo\.gl|(www\.)?google\.[a-z.]+\/maps)\//.test(mapsUrl)) v.mapsUrl = mapsUrl;
   if (p) v.phone = p;
   if (wa) v.whatsapp = wa;
   if (ig) v.instagram = ig;

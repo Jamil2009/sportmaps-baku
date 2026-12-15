@@ -6,7 +6,8 @@
   ],
   "kind": "indoor",
   "lat": 40.3879319,
-  "lng": 49.8460475
+  "lng": 49.8460475,
+  "mapsUrl": "https://maps.app.goo.gl/SEvdZJEceFn2K9na6"
  },
  {
   "name": "Fitway Gym",
@@ -21,7 +22,8 @@
   "website": "http://fitway.az",
   "instagram": "fitway_gym",
   "source": "http://fitway.az/gym",
-  "hours": "08:00-22:00"
+  "hours": "08:00-22:00",
+  "mapsUrl": "https://maps.app.goo.gl/qxHWh6T1gG79GZkU6"
  },
  {
   "name": "Just 4 Fit",
@@ -32,7 +34,8 @@
   "lat": 40.4211592,
   "lng": 49.9406375,
   "instagram": "just_4_fit_",
-  "source": "https://www.instagram.com/just_4_fit_/"
+  "source": "https://www.instagram.com/just_4_fit_/",
+  "mapsUrl": "https://maps.app.goo.gl/77RHtziPd6wkaYRx7"
  },
  {
   "name": "Just 4 Fit (Hövsan)",
@@ -43,7 +46,8 @@
   "lat": 40.3588254,
   "lng": 50.0671494,
   "instagram": "just_4_fit_",
-  "source": "https://www.instagram.com/just_4_fit_/"
+  "source": "https://www.instagram.com/just_4_fit_/",
+  "mapsUrl": "https://maps.app.goo.gl/rr7asvpAgamTxRCJ6"
  },
  {
   "name": "Just 4 Fit (Qaraçuxur)",
@@ -54,6 +58,7 @@
   "lat": 40.4016398,
   "lng": 49.9782363,
   "instagram": "just_4_fit_",
-  "source": "https://www.instagram.com/just_4_fit_/"
+  "source": "https://www.instagram.com/just_4_fit_/",
+  "mapsUrl": "https://maps.app.goo.gl/JBdVHHTRi8eaHzgb7"
  }
 ]

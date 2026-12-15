@@ -1,0 +1,83 @@
+[
+ {
+  "name": "Azfar Xətai",
+  "sports": [
+   "football"
+  ],
+  "kind": "outdoor",
+  "lat": 40.3862084,
+  "lng": 49.8613313,
+  "landmark": "Bakı Şəhər Baş Polis İdarəsinin yaxınlığı",
+  "mapsUrl": "https://maps.app.goo.gl/TZQwnGjVN3yE4G7H9"
+ },
+ {
+  "name": "Azfar Stadion 9 mkr",
+  "sports": [
+   "football"
+  ],
+  "kind": "outdoor",
+  "lat": 40.4182141,
+  "lng": 49.8096212,
+  "mapsUrl": "https://maps.app.goo.gl/RyR4EGGhEDg1gutL7"
+ },
+ {
+  "name": "Azfar Stadion",
+  "sports": [
+   "football"
+  ],
+  "kind": "outdoor",
+  "lat": 40.4065082,
+  "lng": 49.8089766,
+  "mapsUrl": "https://maps.app.goo.gl/LBqS3dvf6HW1yL7D7"
+ },
+ {
+  "name": "Azfar Stadium 47",
+  "sports": [
+   "football"
+  ],
+  "kind": "outdoor",
+  "lat": 40.4005878,
+  "lng": 49.8371937,
+  "mapsUrl": "https://maps.app.goo.gl/UvZueCcMNCCKoH1z6"
+ },
+ {
+  "name": "Azfar Stadium Elmlər",
+  "sports": [
+   "football"
+  ],
+  "kind": "outdoor",
+  "lat": 40.3726493,
+  "lng": 49.8126614,
+  "mapsUrl": "https://maps.app.goo.gl/3CykcLTW731RKrQu7"
+ },
+ {
+  "name": "Azfar",
+  "sports": [
+   "football"
+  ],
+  "kind": "outdoor",
+  "lat": 40.4211301,
+  "lng": 49.8364393,
+  "mapsUrl": "https://maps.app.goo.gl/4NrqBQFmVEjmyhng9"
+ },
+ {
+  "name": "Azfar Bulvar",
+  "sports": [
+   "football"
+  ],
+  "kind": "outdoor",
+  "lat": 40.3733261,
+  "lng": 49.8646916,
+  "mapsUrl": "https://maps.app.goo.gl/jdMeyh6E2D84kW6M6"
+ },
+ {
+  "name": "Azfar Stadium Gənclik",
+  "sports": [
+   "football"
+  ],
+  "kind": "outdoor",
+  "lat": 40.4017082,
+  "lng": 49.8556556,
+  "mapsUrl": "https://maps.app.goo.gl/TMcrxCJrZjMcs2hN7"
+ }
+]
