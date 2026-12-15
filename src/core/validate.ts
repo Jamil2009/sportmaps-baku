@@ -97,6 +97,8 @@ export function cleanVenue(raw: unknown): Venue | undefined {
   const wa = phone(r['whatsapp']);
   const ig = handle(r['instagram']);
   const site = safeUrl(r['website']);
+  const sourceUrl = safeUrl(r['sourceUrl']);
+  if (sourceUrl) v.sourceUrl = sourceUrl;
   if (p) v.phone = p;
   if (wa) v.whatsapp = wa;
   if (ig) v.instagram = ig;

@@ -181,6 +181,11 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
       {v.description && <p className="description">{v.description}</p>}
 
       <div className="detail-foot">
+        {v.sourceUrl && (
+          <a href={v.sourceUrl} target="_blank" rel="noopener noreferrer">
+            {t('sourceLink', { site: new URL(v.sourceUrl).hostname.replace(/^www\./, '') })}
+          </a>
+        )}
         {v.osmId && (
           <a href={`https://www.openstreetmap.org/${v.osmId}`} target="_blank" rel="noopener noreferrer">
             {t('viewOnOsm')}

@@ -87,6 +87,8 @@ export interface Venue {
   verifiedAt?: string;
   /** e.g. node/123456 for venues imported from OpenStreetMap. */
   osmId?: string;
+  /** Where the information came from (a federation list, the club's site…). */
+  sourceUrl?: string;
   createdAt: string;
   updatedAt: string;
   /** Sections (boxing, gym, wrestling…) with prices and schedules. A venue is listed under

@@ -1,1 +1,356 @@
-{ "generatedAt": null, "venues": [] }
+{
+ "generatedAt": "2026-12-15T20:29:29.454Z",
+ "venues": [
+  {
+   "id": "osm-w337131956",
+   "name": "Milli Gimnastika Arenası",
+   "sports": [
+    "gymnastics",
+    "judo",
+    "taekwondo",
+    "table_tennis",
+    "mma"
+   ],
+   "kind": "indoor",
+   "lat": 40.4192,
+   "lng": 49.9166,
+   "photos": [],
+   "features": [],
+   "source": "osm",
+   "createdAt": "2026-12-14T19:40:08.778Z",
+   "updatedAt": "2026-12-15T20:27:23.381Z",
+   "district": "nizami",
+   "address": "H. Aliyev ave 174",
+   "landmark": "m. Koroğlu",
+   "osmId": "way/337131956",
+   "sourceUrl": "https://agf.az/en/about/national-gymnastics-arena",
+   "phone": "+994125663066"
+  },
+  {
+   "id": "osm-w95164014",
+   "name": "Tofiq Bəhramov adına Respublika Stadionu",
+   "sports": [
+    "football",
+    "athletics",
+    "boxing",
+    "wrestling"
+   ],
+   "kind": "stadium",
+   "lat": 40.39756,
+   "lng": 49.8524,
+   "photos": [],
+   "features": [],
+   "source": "osm",
+   "createdAt": "2026-12-14T19:40:08.778Z",
+   "updatedAt": "2026-12-15T20:27:23.381Z",
+   "district": "narimanov",
+   "address": "Fətəli Xan Xoyski küçəsi 98A",
+   "landmark": "m. Gənclik",
+   "osmId": "way/95164014",
+   "sourceUrl": "https://azertag.az/xeber/4254803"
+  },
+  {
+   "id": "osm-w340679766",
+   "name": "İsmət Qayıbov Stadionu",
+   "sports": [
+    "football"
+   ],
+   "kind": "stadium",
+   "lat": 40.4371,
+   "lng": 49.9551,
+   "photos": [],
+   "features": [],
+   "source": "osm",
+   "createdAt": "2026-12-14T19:40:08.778Z",
+   "updatedAt": "2026-12-15T20:27:23.381Z",
+   "district": "sabunchu",
+   "address": "Bakıxanov qəsəbəsi",
+   "osmId": "way/340679766",
+   "sourceUrl": "https://en.wikipedia.org/wiki/Ismat_Gayibov_Stadium"
+  },
+  {
+   "id": "osm-n3602058846",
+   "name": "Sərhədçi İdman Kompleksi",
+   "sports": [
+    "swimming",
+    "gym",
+    "martial_arts",
+    "gymnastics",
+    "football"
+   ],
+   "kind": "indoor",
+   "lat": 40.39441,
+   "lng": 49.95547,
+   "photos": [],
+   "features": [],
+   "source": "osm",
+   "createdAt": "2026-12-14T19:40:08.778Z",
+   "updatedAt": "2026-12-15T20:27:23.381Z",
+   "district": "khatai",
+   "address": "Xətai rayonu",
+   "osmId": "node/3602058846",
+   "sourceUrl": "https://iticket.az/en/venues/sarhadchi-olympic-sports-centre"
+  },
+  {
+   "id": "osm-n6751901032",
+   "name": "Knockout Boxing Club",
+   "sports": [
+    "boxing",
+    "gym",
+    "kickboxing"
+   ],
+   "kind": "indoor",
+   "lat": 40.38089,
+   "lng": 49.80582,
+   "photos": [],
+   "features": [],
+   "source": "osm",
+   "createdAt": "2026-12-14T19:40:08.778Z",
+   "updatedAt": "2026-12-15T20:27:23.381Z",
+   "district": "yasamal",
+   "address": "Abbas Mirzə Şərifzadə küçəsi 86",
+   "hours": "Mo-Sa 09:00-22:00",
+   "osmId": "node/6751901032",
+   "sourceUrl": "https://abf.az/az/hall/clubs",
+   "phone": "+994506050005",
+   "website": "https://www.instagram.com/knockoutbc_baku/"
+  },
+  {
+   "id": "osm-w355427047",
+   "name": "F-Land Sağlamlıq Mərkəzi",
+   "sports": [
+    "football",
+    "boxing",
+    "kickboxing",
+    "taekwondo",
+    "judo",
+    "karate",
+    "gymnastics",
+    "gym",
+    "swimming"
+   ],
+   "kind": "indoor",
+   "lat": 40.40305,
+   "lng": 49.93569,
+   "photos": [],
+   "features": [],
+   "source": "osm",
+   "createdAt": "2026-12-14T19:40:08.778Z",
+   "updatedAt": "2026-12-15T20:27:23.381Z",
+   "district": "nizami",
+   "address": "Bəkir Çobanzadə küçəsi 24",
+   "landmark": "m. Neftçilər",
+   "osmId": "way/355427047",
+   "sourceUrl": "https://abf.az/az/hall/clubs",
+   "phone": "+994123747365",
+   "website": "https://f-land.az/"
+  },
+  {
+   "id": "v_mxp5kre1dyek0",
+   "name": "Bakı Kristal Zalı",
+   "sports": [
+    "volleyball",
+    "boxing",
+    "karate",
+    "taekwondo",
+    "mma"
+   ],
+   "kind": "stadium",
+   "lat": 40.344146,
+   "lng": 49.850227,
+   "photos": [],
+   "features": [],
+   "source": "internet",
+   "createdAt": "2026-12-15T20:27:23.381Z",
+   "updatedAt": "2026-12-15T20:27:23.381Z",
+   "district": "sabail",
+   "address": "Dövlət Bayrağı Meydanı",
+   "sourceUrl": "https://iticket.az/en/venues/baku-crystal-hall",
+   "phone": "+994124043152"
+  },
+  {
+   "id": "v_mxp5l6dfbaqyh",
+   "name": "Bakı Tennis Akademiyası",
+   "sports": [
+    "tennis",
+    "swimming"
+   ],
+   "kind": "indoor",
+   "lat": 40.42252,
+   "lng": 49.842347,
+   "photos": [],
+   "features": [],
+   "source": "internet",
+   "createdAt": "2026-12-15T20:27:23.381Z",
+   "updatedAt": "2026-12-15T20:27:23.381Z",
+   "district": "binagadi",
+   "address": "İbrahimpaşa Dadaşov küçəsi",
+   "sourceUrl": "https://en.wikipedia.org/wiki/Baku_Tennis_Academy"
+  },
+  {
+   "id": "v_mxp5l6df5xh0a",
+   "name": "\"Ağa\" Boks Klubu",
+   "sports": [
+    "boxing"
+   ],
+   "kind": "club",
+   "lat": 40.397735,
+   "lng": 49.852553,
+   "photos": [],
+   "features": [],
+   "source": "internet",
+   "createdAt": "2026-12-15T20:27:23.381Z",
+   "updatedAt": "2026-12-15T20:27:23.381Z",
+   "district": "narimanov",
+   "address": "Tofiq Bəhramov adına Respublika Stadionu",
+   "sourceUrl": "https://abf.az/az/hall/clubs"
+  },
+  {
+   "id": "v_mxp5lyetnpk5e",
+   "name": "ARPAÇAY Karate Klubu",
+   "sports": [
+    "karate"
+   ],
+   "kind": "club",
+   "lat": 40.383232,
+   "lng": 49.962123,
+   "photos": [],
+   "features": [],
+   "source": "internet",
+   "createdAt": "2026-12-15T20:27:23.381Z",
+   "updatedAt": "2026-12-15T20:27:23.381Z",
+   "district": "khatai",
+   "address": "Məzahir Rüstəmov küçəsi 35",
+   "sourceUrl": "https://www.azkf.az/clubs_view.php?lang=az&id=72"
+  },
+  {
+   "id": "v_mxp5m40ufcf38",
+   "name": "AKA Team",
+   "sports": [
+    "karate"
+   ],
+   "kind": "club",
+   "lat": 40.37147,
+   "lng": 49.952152,
+   "photos": [],
+   "features": [],
+   "source": "internet",
+   "createdAt": "2026-12-15T20:27:23.381Z",
+   "updatedAt": "2026-12-15T20:27:23.381Z",
+   "district": "khatai",
+   "address": "Məhəmməd Hadi küçəsi 74",
+   "sourceUrl": "https://www.azkf.az/clubs?lang=az"
+  },
+  {
+   "id": "v_mxp5myvgfbw7c",
+   "name": "9 nömrəli UGİM",
+   "sports": [
+    "other"
+   ],
+   "kind": "indoor",
+   "lat": 40.376919,
+   "lng": 49.857304,
+   "photos": [],
+   "features": [],
+   "source": "internet",
+   "createdAt": "2026-12-15T20:27:23.381Z",
+   "updatedAt": "2026-12-15T20:27:23.381Z",
+   "district": "nasimi",
+   "address": "Xaqani küçəsi 50",
+   "sourceUrl": "https://edu.gov.az/mektebdenkenar-tehsil/idman-ve-sahmat-mektebleri",
+   "phone": "+994124938415"
+  },
+  {
+   "id": "v_mxp5ncvl81q3m",
+   "name": "FitBody GYM and Fitness club",
+   "sports": [
+    "gym"
+   ],
+   "kind": "indoor",
+   "lat": 40.387932,
+   "lng": 49.846048,
+   "photos": [],
+   "features": [],
+   "source": "internet",
+   "createdAt": "2026-12-15T20:29:29.454Z",
+   "updatedAt": "2026-12-15T20:29:29.454Z",
+   "district": "nasimi"
+  },
+  {
+   "id": "v_mxp5ncvlxl771",
+   "name": "Fitway Gym",
+   "sports": [
+    "gym"
+   ],
+   "kind": "indoor",
+   "lat": 40.384456,
+   "lng": 49.825478,
+   "photos": [],
+   "features": [],
+   "source": "internet",
+   "createdAt": "2026-12-15T20:29:29.454Z",
+   "updatedAt": "2026-12-15T20:29:29.454Z",
+   "district": "yasamal",
+   "address": "Nizami küçəsi 1/3",
+   "phone": "+994505638797",
+   "hours": "08:00-22:00",
+   "website": "http://fitway.az/",
+   "instagram": "fitway_gym",
+   "sourceUrl": "http://fitway.az/gym"
+  },
+  {
+   "id": "v_mxp5ncvmfpg5d",
+   "name": "Just 4 Fit",
+   "sports": [
+    "gym"
+   ],
+   "kind": "indoor",
+   "lat": 40.421159,
+   "lng": 49.940638,
+   "photos": [],
+   "features": [],
+   "source": "internet",
+   "createdAt": "2026-12-15T20:29:29.454Z",
+   "updatedAt": "2026-12-15T20:29:29.454Z",
+   "district": "nizami",
+   "instagram": "just_4_fit_",
+   "sourceUrl": "https://www.instagram.com/just_4_fit_/"
+  },
+  {
+   "id": "v_mxp5ncvm7kdbl",
+   "name": "Just 4 Fit (Hövsan)",
+   "sports": [
+    "gym"
+   ],
+   "kind": "indoor",
+   "lat": 40.358825,
+   "lng": 50.067149,
+   "photos": [],
+   "features": [],
+   "source": "internet",
+   "createdAt": "2026-12-15T20:29:29.454Z",
+   "updatedAt": "2026-12-15T20:29:29.454Z",
+   "district": "surakhani",
+   "instagram": "just_4_fit_",
+   "sourceUrl": "https://www.instagram.com/just_4_fit_/"
+  },
+  {
+   "id": "v_mxp5ncvnlmwgs",
+   "name": "Just 4 Fit (Qaraçuxur)",
+   "sports": [
+    "gym"
+   ],
+   "kind": "indoor",
+   "lat": 40.40164,
+   "lng": 49.978236,
+   "photos": [],
+   "features": [],
+   "source": "internet",
+   "createdAt": "2026-12-15T20:29:29.454Z",
+   "updatedAt": "2026-12-15T20:29:29.454Z",
+   "district": "surakhani",
+   "instagram": "just_4_fit_",
+   "sourceUrl": "https://www.instagram.com/just_4_fit_/"
+  }
+ ]
+}
