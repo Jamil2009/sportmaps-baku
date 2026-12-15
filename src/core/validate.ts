@@ -106,6 +106,9 @@ export function cleanVenue(raw: unknown): Venue | undefined {
   if (ig) v.instagram = ig;
   if (site) v.website = site;
   if (r['free'] === true) v.free = true;
+  if (r['priceLevel'] === 1 || r['priceLevel'] === 2 || r['priceLevel'] === 3) v.priceLevel = r['priceLevel'];
+  const priceAt = str(r['priceCheckedAt'], 10);
+  if (priceAt && /^\d{4}-\d{2}-\d{2}$/.test(priceAt)) v.priceCheckedAt = priceAt;
   if (sections.length) v.sections = sections;
   return v;
 }

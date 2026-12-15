@@ -5,6 +5,7 @@ import { distance, findDistrict } from '../core/geo';
 import { reverseGeocode } from '../core/nominatim';
 import { formatPhone, isMobile, normalizePhone } from '../core/phone';
 import { addPhoto, newId } from '../core/photos';
+import { priceSigns } from '../core/price';
 import { allSports, cleanSections } from '../core/schedule';
 import { parsePaste } from '../core/smartPaste';
 import { saveLocalVenue } from '../core/store';
@@ -46,6 +47,7 @@ export function VenueForm({ initial, venues, coaches, districts, onSaved, onCanc
   const [hours, setHours] = useState(initial?.hours ?? '');
   const [free, setFree] = useState(initial?.free ?? false);
   const [price, setPrice] = useState(initial?.price ?? '');
+  const [priceLevel, setPriceLevel] = useState<0 | 1 | 2 | 3>(initial?.priceLevel ?? 0);
   const [pitchSize, setPitchSize] = useState(initial?.pitchSize ?? '');
   const [surface, setSurface] = useState(initial?.surface ?? '');
   const [features, setFeatures] = useState<FeatureId[]>(initial?.features ?? []);
@@ -164,6 +166,10 @@ export function VenueForm({ initial, venues, coaches, districts, onSaved, onCanc
     const ig = instagram.trim().replace(/^@/, '').replace(/^.*instagram\.com\//i, '').replace(/[/?].*$/, '');
     const site = website.trim();
     const verifiedAt = verifiedToday ? today() : initial?.verifiedAt;
+    const sectionPrices = (list: Section[] | undefined) => (list ?? []).map((x) => x.price ?? '').join('|');
+    const hasPrice = (!free && !!price.trim()) || cleanedSections.some((x) => x.price);
+    const pricesChanged =
+      hasPrice && (price.trim() !== (initial?.price ?? '') || sectionPrices(cleanedSections) !== sectionPrices(initial?.sections));
     const optional: { [K in keyof Venue]?: Venue[K] | undefined } = {
       district: district || undefined,
       settlement: settlement.trim(),
@@ -175,7 +181,10 @@ export function VenueForm({ initial, venues, coaches, districts, onSaved, onCanc
       website: safeUrl(site),
       hours: hours.trim(),
       free: free || undefined,
+      priceLevel: free || !priceLevel ? undefined : priceLevel,
       price: free ? undefined : price.trim(),
+      // A price written down now gets today's date, so visitors see how fresh it is.
+      priceCheckedAt: pricesChanged ? today() : hasPrice ? initial?.priceCheckedAt : undefined,
       pitchSize: sports.includes('football') ? pitchSize : undefined,
       surface: surface.trim(),
       description: description.trim(),
@@ -402,12 +411,32 @@ export function VenueForm({ initial, venues, coaches, districts, onSaved, onCanc
           {t('hours')}
           <input value={hours} onChange={(e) => setHours(e.target.value)} placeholder="09:00–23:00" />
         </label>
+        <div className="wide">
+          <span className="field-label">{t('priceLevel')}</span>
+          <div className="segmented price-levels">
+            <button type="button" className={free ? 'on' : ''} aria-pressed={free} onClick={() => (setFree(true), setPriceLevel(0))}>
+              {t('free')}
+            </button>
+            {([1, 2, 3] as const).map((l) => (
+              <button
+                type="button"
+                key={l}
+                className={!free && priceLevel === l ? 'on' : ''}
+                aria-pressed={!free && priceLevel === l}
+                onClick={() => (setFree(false), setPriceLevel(l))}
+              >
+                {priceSigns(l)} {t(`level${l}` as 'level1')}
+              </button>
+            ))}
+            <button type="button" className={!free && !priceLevel ? 'on' : ''} onClick={() => (setFree(false), setPriceLevel(0))}>
+              {t('priceUnknown')}
+            </button>
+          </div>
+        </div>
         <label>
-          {t('price')}
+          {t('exactPrice')}
           <input value={free ? '' : price} disabled={free} onChange={(e) => setPrice(e.target.value)} placeholder="40 AZN / saat" />
-        </label>
-        <label className="check">
-          <input type="checkbox" checked={free} onChange={(e) => setFree(e.target.checked)} /> {t('free')}
+          <small className="hint">{t('exactPriceHint')}</small>
         </label>
         {sports.includes('football') && (
           <label>

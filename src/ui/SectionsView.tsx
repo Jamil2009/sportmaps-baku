@@ -1,4 +1,5 @@
 import { SPORT_BY_ID } from '../core/catalog';
+import { isPriceStale } from '../core/price';
 import { formatDays, formatTime, todayStatus, weekday } from '../core/schedule';
 import type { Audience, ListedCoach, Section } from '../core/types';
 import { useLang, type Key } from '../i18n';
@@ -6,7 +7,16 @@ import { useLang, type Key } from '../i18n';
 const AUD_KEY: Record<Audience, Key> = { kids: 'audKids', adults: 'audAdults', women: 'audWomen' };
 
 /** The sections of a venue as cards: sport, price, who it is for, schedule, coach. */
-export function SectionsView({ sections, coaches = [] }: { sections: Section[]; coaches?: ListedCoach[] }) {
+export function SectionsView({
+  sections,
+  coaches = [],
+  priceCheckedAt,
+}: {
+  sections: Section[];
+  coaches?: ListedCoach[];
+  priceCheckedAt?: string | undefined;
+}) {
+  const stale = isPriceStale(priceCheckedAt, new Date());
   const { t, lang } = useLang();
   const today = weekday(new Date());
   return (
@@ -20,7 +30,7 @@ export function SectionsView({ sections, coaches = [] }: { sections: Section[]; 
               <strong>
                 {sport.emoji} {sport.names[lang]}
               </strong>
-              {s.price && <span className="section-price">{s.price}</span>}
+              {s.price && <span className={`section-price ${stale ? 'price-stale' : ''}`}>≈ {s.price}</span>}
             </div>
             {(s.audience.length > 0 || s.ages) && (
               <div className="section-tags">

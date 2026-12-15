@@ -7,6 +7,7 @@ import type { DistrictId, ListedVenue, SportId, VenueKind } from '../core/types'
 import { useLang } from '../i18n';
 import { formatDistance, OpenBadge, Photo, StatusBadge } from './bits';
 import { openStatus } from '../core/hours';
+import { fitsPrice, priceSigns } from '../core/price';
 import { isFavorite } from '../core/favorites';
 import { TodayLine } from './SectionsView';
 import { hasTrainingToday, isForKids } from '../core/schedule';
@@ -17,7 +18,8 @@ export interface Filters {
   district: DistrictId | '';
   kind: VenueKind | '';
   verified: boolean;
-  free: boolean;
+  /** 0 any · -1 free only · 1..3 up to that price level. */
+  price: number;
   osm: boolean;
   today: boolean;
   kids: boolean;
@@ -27,7 +29,7 @@ export interface Filters {
   radius: number;
 }
 
-export const EMPTY_FILTERS: Filters = { q: '', sports: [], district: '', kind: '', verified: false, free: false, today: false, kids: false, openNow: false, favorites: false, osm: true, radius: 0 };
+export const EMPTY_FILTERS: Filters = { q: '', sports: [], district: '', kind: '', verified: false, price: 0, today: false, kids: false, openNow: false, favorites: false, osm: true, radius: 0 };
 
 export function applyFilters(venues: ListedVenue[], f: Filters, near?: { lat: number; lng: number }): ListedVenue[] {
   const now = new Date();
@@ -37,7 +39,7 @@ export function applyFilters(venues: ListedVenue[], f: Filters, near?: { lat: nu
       (!f.district || v.district === f.district) &&
       (!f.kind || v.kind === f.kind) &&
       (!f.verified || !!v.verifiedAt) &&
-      (!f.free || v.free) &&
+      fitsPrice(v, f.price) &&
       (!f.today || hasTrainingToday(v, now)) &&
       (!f.kids || isForKids(v)) &&
       (!f.openNow || openStatus(v.hours, now)?.open === true) &&
@@ -49,7 +51,7 @@ export function applyFilters(venues: ListedVenue[], f: Filters, near?: { lat: nu
 }
 
 const activeCount = (f: Filters) =>
-  f.sports.length + Number(!!f.district) + Number(!!f.kind) + Number(f.verified) + Number(f.free) + Number(f.today) + Number(f.kids) + Number(f.openNow) + Number(f.favorites) + Number(!f.osm);
+  f.sports.length + Number(!!f.district) + Number(!!f.kind) + Number(f.verified) + Number(!!f.price) + Number(f.today) + Number(f.kids) + Number(f.openNow) + Number(f.favorites) + Number(!f.osm);
 
 export function FilterBar({ filters, setFilters }: { filters: Filters; setFilters: (f: Filters) => void }) {
   const { t, lang } = useLang();
@@ -119,10 +121,19 @@ export function FilterBar({ filters, setFilters }: { filters: Filters; setFilter
             <input type="checkbox" checked={filters.verified} onChange={(e) => setFilters({ ...filters, verified: e.target.checked })} />
             ✓ {t('onlyVerified')}
           </label>
-          <label className="check">
-            <input type="checkbox" checked={filters.free} onChange={(e) => setFilters({ ...filters, free: e.target.checked })} />
-            {t('onlyFree')}
-          </label>
+          <select
+            value={filters.price}
+            aria-label={t('priceLevel')}
+            onChange={(e) => setFilters({ ...filters, price: Number(e.target.value) })}
+          >
+            <option value={0}>{t('anyPrice')}</option>
+            <option value={-1}>{t('freeOnly')}</option>
+            {([1, 2, 3] as const).map((l) => (
+              <option key={l} value={l}>
+                {t('upToLevel', { signs: priceSigns(l) })} ({t(`level${l}` as 'level1')})
+              </option>
+            ))}
+          </select>
           <label className="check">
             <input type="checkbox" checked={filters.openNow} onChange={(e) => setFilters({ ...filters, openNow: e.target.checked })} />
             🟢 {t('filterOpen')}
@@ -207,6 +218,7 @@ export function VenueList({
                 .map((s) => SPORT_BY_ID[s].names[lang])
                 .join(', ')}
               {v.district ? ` · ${DISTRICT_BY_ID[v.district].names[lang]}` : ''}
+              {v.free ? ` · ${t('free')}` : v.priceLevel ? ` · ${priceSigns(v.priceLevel)}` : ''}
             </div>
             <TodayLine sections={v.sections} />
             <div className="card-badges">

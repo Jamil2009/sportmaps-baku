@@ -552,3 +552,25 @@ textarea:focus {
     animation: none !important;
   }
 }
+
+/* Prices */
+.price-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.price-level {
+  font-weight: 700;
+  color: var(--green);
+}
+.price-stale {
+  color: var(--muted) !important;
+  text-decoration: line-through dotted;
+  text-decoration-thickness: 1px;
+}
+small.price-stale {
+  text-decoration: none;
+}
+.price-levels button {
+  flex: 1 0 auto;
+}

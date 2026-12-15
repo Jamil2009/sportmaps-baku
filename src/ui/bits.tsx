@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { SPORT_BY_ID } from '../core/catalog';
 import { roundDistance } from '../core/geo';
 import { openStatus } from '../core/hours';
+import { isPriceStale, monthLabel, priceSigns } from '../core/price';
 import { photoUrl } from '../core/photos';
-import type { ListedVenue, SportId } from '../core/types';
+import type { ListedVenue, SportId, Venue } from '../core/types';
 import { useLang, type T } from '../i18n';
 
 export function Photo({ id, thumb, alt, className }: { id: string; thumb: boolean; alt: string; className?: string }) {
@@ -63,4 +64,32 @@ export function OpenBadge({ hours }: { hours: string | undefined }) {
   if (s.open)
     return <span className="open-badge open-badge--open">● {s.allDay ? t('openAllDay') : t('openUntil', { time: s.until ?? '' })}</span>;
   return <span className="open-badge">● {s.opensAt ? t('opensAt', { time: s.opensAt }) : t('closedNow')}</span>;
+}
+
+/**
+ * Prices are approximate by nature: the level (₼ … ₼₼₼), the exact figure with "≈" and the month
+ * it was written down, greyed out after half a year, and a reminder to call.
+ */
+export function PriceFact({ venue: v }: { venue: Venue }) {
+  const { t, lang } = useLang();
+  if (v.free) return <>{t('free')}</>;
+  const stale = isPriceStale(v.priceCheckedAt, new Date());
+  const anyPrice = !!v.price || !!v.sections?.some((s) => s.price);
+  return (
+    <span className="price-fact">
+      {v.priceLevel && (
+        <span className="price-level">
+          {priceSigns(v.priceLevel)} {t(`level${v.priceLevel}` as 'level1')}
+        </span>
+      )}
+      {v.price && <span className={stale ? 'price-stale' : ''}>≈ {v.price}</span>}
+      {anyPrice && v.priceCheckedAt && (
+        <small className={stale ? 'price-stale' : 'muted'}>
+          {t('priceAsOf', { date: monthLabel(v.priceCheckedAt, lang === 'zh' ? 'zh-CN' : lang) })}
+          {stale ? ` · ${t('priceStale')}` : ''}
+        </small>
+      )}
+      {anyPrice && <small className="muted">{t('priceMayChange')}</small>}
+    </span>
+  );
 }

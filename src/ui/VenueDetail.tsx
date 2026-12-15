@@ -6,7 +6,7 @@ import { formatPhone, whatsappLink } from '../core/phone';
 import type { ListedCoach, ListedVenue, MetroStation } from '../core/types';
 import { useLang } from '../i18n';
 import { go, venueLink } from '../router';
-import { formatDistance, OpenBadge, Photo, SportChip, StatusBadge } from './bits';
+import { formatDistance, OpenBadge, Photo, PriceFact, SportChip, StatusBadge } from './bits';
 import { isFavorite, toggleFavorite } from '../core/favorites';
 import { SectionsView, TodayLine } from './SectionsView';
 
@@ -45,7 +45,6 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
     [t('address'), [v.address, v.settlement].filter(Boolean).join(', ') || undefined],
     [t('landmark'), v.landmark],
     [t('hours'), v.hours],
-    [t('price'), v.free ? t('free') : v.price],
     [t('pitchSize'), v.pitchSize],
     [t('surface'), v.surface],
   ];
@@ -162,6 +161,14 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
               <dd>{val}</dd>
             </div>
           ))}
+        {(v.free || v.priceLevel || v.price || v.sections?.some((s) => s.price)) && (
+          <div className="fact">
+            <dt>{t('price')}</dt>
+            <dd>
+              <PriceFact venue={v} />
+            </dd>
+          </div>
+        )}
         {v.phone && (
           <div className="fact">
             <dt>{t('phone')}</dt>
@@ -172,7 +179,7 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
         )}
       </dl>
 
-      {v.sections && v.sections.length > 0 && <SectionsView sections={v.sections} coaches={coaches} />}
+      {v.sections && v.sections.length > 0 && <SectionsView sections={v.sections} coaches={coaches} priceCheckedAt={v.priceCheckedAt} />}
 
       {v.features.length > 0 && (
         <div className="chips">

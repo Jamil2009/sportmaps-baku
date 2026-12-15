@@ -76,7 +76,12 @@ export interface Venue {
   website?: string;
   hours?: string;
   free?: boolean;
+  /** 1 cheap · 2 medium · 3 expensive: changes less often than exact prices. */
+  priceLevel?: 1 | 2 | 3;
+  /** Exact price as someone said it; approximate by nature. */
   price?: string;
+  /** YYYY-MM-DD when a price (here or in a section) was last written down. */
+  priceCheckedAt?: string;
   /** Football only: 5x5, 7x7, 11x11. */
   pitchSize?: string;
   surface?: string;
