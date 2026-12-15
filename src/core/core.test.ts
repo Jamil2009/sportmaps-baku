@@ -101,3 +101,24 @@ describe('smart paste phones (review fixes)', () => {
     expect(normalizePhone('+994 (012) 493 12 34')).toBe('+994124931234');
   });
 });
+
+describe('smart paste schedules', () => {
+  it('turns training lines into sessions', () => {
+    const r = parsePaste(`Тренировки по боксу:
+Пн, Ср, Пт 19:00–20:30 дети
+Вт, Чт 18:00-19:30 взрослые`);
+    expect(r.sessions).toEqual([
+      { days: [1, 3, 5], start: '19:00', end: '20:30' },
+      { days: [2, 4], start: '18:00', end: '19:30' },
+    ]);
+  });
+  it('keeps opening hours as hours', () => {
+    const r = parsePaste('Режим работы: Пн-Сб 09:00-22:00');
+    expect(r.sessions).toEqual([]);
+    expect(r.hours).toBe('Пн-Сб 09:00-22:00');
+  });
+  it('reads Azerbaijani training days', () => {
+    const r = parsePaste('Məşq günləri: Bazar ertəsi, Çərşənbə, Cümə 18:00');
+    expect(r.sessions).toEqual([{ days: [1, 3, 5], start: '18:00' }]);
+  });
+});

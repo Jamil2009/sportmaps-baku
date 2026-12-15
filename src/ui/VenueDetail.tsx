@@ -6,7 +6,8 @@ import { formatPhone, whatsappLink } from '../core/phone';
 import type { ListedCoach, ListedVenue, MetroStation } from '../core/types';
 import { useLang } from '../i18n';
 import { go, venueLink } from '../router';
-import { formatDistance, Photo, SportChip, StatusBadge } from './bits';
+import { formatDistance, OpenBadge, Photo, SportChip, StatusBadge } from './bits';
+import { isFavorite, toggleFavorite } from '../core/favorites';
 import { SectionsView, TodayLine } from './SectionsView';
 
 interface Props {
@@ -21,6 +22,8 @@ interface Props {
 export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onShare }: Props) {
   const { t, lang } = useLang();
   const [big, setBig] = useState<string>();
+  const [fav, setFav] = useState(() => isFavorite(v.id));
+  useEffect(() => setFav(isFavorite(v.id)), [v.id]);
   const name = displayName(v, lang, t('unnamed'));
   const station = nearestMetro(v.lat, v.lng, metro);
   const stationName = station ? (lang === 'ru' ? station.station.ru : lang === 'az' ? undefined : station.station.en) ?? station.station.name : '';
@@ -54,6 +57,14 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
           ← {t('back')}
         </button>
         <div className="spacer" />
+        <button
+          className={`btn btn--ghost fav-btn ${fav ? 'fav-btn--on' : ''}`}
+          aria-pressed={fav}
+          title={fav ? t('favorited') : t('favorite')}
+          onClick={() => setFav(toggleFavorite(v.id))}
+        >
+          {fav ? '★' : '☆'} <span className="hide-sm">{fav ? t('favorited') : t('favorite')}</span>
+        </button>
         <button className="btn btn--ghost" onClick={() => go(`/edit/${encodeURIComponent(v.id)}`)}>
           ✎ {t('edit')}
         </button>
@@ -76,6 +87,7 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
       </div>
       <StatusBadge v={v} />
       <TodayLine sections={v.sections} />
+      <OpenBadge hours={v.hours} />
       <div className="chips">
         {v.sports.map((s) => (
           <SportChip key={s} id={s} />

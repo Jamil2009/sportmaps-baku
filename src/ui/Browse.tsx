@@ -5,7 +5,9 @@ import { distance } from '../core/geo';
 import { matches } from '../core/search';
 import type { DistrictId, ListedVenue, SportId, VenueKind } from '../core/types';
 import { useLang } from '../i18n';
-import { formatDistance, Photo, StatusBadge } from './bits';
+import { formatDistance, OpenBadge, Photo, StatusBadge } from './bits';
+import { openStatus } from '../core/hours';
+import { isFavorite } from '../core/favorites';
 import { TodayLine } from './SectionsView';
 import { hasTrainingToday, isForKids } from '../core/schedule';
 
@@ -19,11 +21,13 @@ export interface Filters {
   osm: boolean;
   today: boolean;
   kids: boolean;
+  openNow: boolean;
+  favorites: boolean;
   /** km around the chosen point; 0 = any. */
   radius: number;
 }
 
-export const EMPTY_FILTERS: Filters = { q: '', sports: [], district: '', kind: '', verified: false, free: false, today: false, kids: false, osm: true, radius: 0 };
+export const EMPTY_FILTERS: Filters = { q: '', sports: [], district: '', kind: '', verified: false, free: false, today: false, kids: false, openNow: false, favorites: false, osm: true, radius: 0 };
 
 export function applyFilters(venues: ListedVenue[], f: Filters, near?: { lat: number; lng: number }): ListedVenue[] {
   const now = new Date();
@@ -36,6 +40,8 @@ export function applyFilters(venues: ListedVenue[], f: Filters, near?: { lat: nu
       (!f.free || v.free) &&
       (!f.today || hasTrainingToday(v, now)) &&
       (!f.kids || isForKids(v)) &&
+      (!f.openNow || openStatus(v.hours, now)?.open === true) &&
+      (!f.favorites || isFavorite(v.id)) &&
       (f.osm || v.status !== 'osm' || !!v.verifiedAt) &&
       (!f.q.trim() || matches(v.haystack, f.q)) &&
       (!f.radius || !near || distance(near.lat, near.lng, v.lat, v.lng) <= f.radius * 1000),
@@ -43,7 +49,7 @@ export function applyFilters(venues: ListedVenue[], f: Filters, near?: { lat: nu
 }
 
 const activeCount = (f: Filters) =>
-  f.sports.length + Number(!!f.district) + Number(!!f.kind) + Number(f.verified) + Number(f.free) + Number(f.today) + Number(f.kids) + Number(!f.osm);
+  f.sports.length + Number(!!f.district) + Number(!!f.kind) + Number(f.verified) + Number(f.free) + Number(f.today) + Number(f.kids) + Number(f.openNow) + Number(f.favorites) + Number(!f.osm);
 
 export function FilterBar({ filters, setFilters }: { filters: Filters; setFilters: (f: Filters) => void }) {
   const { t, lang } = useLang();
@@ -118,6 +124,14 @@ export function FilterBar({ filters, setFilters }: { filters: Filters; setFilter
             {t('onlyFree')}
           </label>
           <label className="check">
+            <input type="checkbox" checked={filters.openNow} onChange={(e) => setFilters({ ...filters, openNow: e.target.checked })} />
+            🟢 {t('filterOpen')}
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={filters.favorites} onChange={(e) => setFilters({ ...filters, favorites: e.target.checked })} />
+            ★ {t('favorites')}
+          </label>
+          <label className="check">
             <input type="checkbox" checked={filters.today} onChange={(e) => setFilters({ ...filters, today: e.target.checked })} />
             🕒 {t('filterToday')}
           </label>
@@ -175,7 +189,10 @@ export function VenueList({
           )}
           <div className="card-body">
             <div className="card-title">
-              <span>{displayName(v, lang, t('unnamed'))}</span>
+              <span>
+                {isFavorite(v.id) && <span className="fav-star" aria-label={t('favorited')}>★ </span>}
+                {displayName(v, lang, t('unnamed'))}
+              </span>
               {d !== undefined && <span className="card-dist">{formatDistance(d, t)}</span>}
             </div>
             <div className="card-meta">
@@ -183,6 +200,7 @@ export function VenueList({
               {v.district ? ` · ${DISTRICT_BY_ID[v.district].names[lang]}` : ''}
             </div>
             <TodayLine sections={v.sections} />
+            <OpenBadge hours={v.hours} />
             <StatusBadge v={v} />
           </div>
         </button>

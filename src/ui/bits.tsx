@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { SPORT_BY_ID } from '../core/catalog';
 import { roundDistance } from '../core/geo';
+import { openStatus } from '../core/hours';
 import { photoUrl } from '../core/photos';
 import type { ListedVenue, SportId } from '../core/types';
 import { useLang, type T } from '../i18n';
@@ -52,4 +53,14 @@ export function useToast(): [string | undefined, (msg: string) => void] {
     return () => clearTimeout(id);
   }, [msg]);
   return [msg, setMsg];
+}
+
+/** "Open until 22:00" / "Closed · opens at 09:00", from the venue's opening hours. */
+export function OpenBadge({ hours }: { hours: string | undefined }) {
+  const { t } = useLang();
+  const s = openStatus(hours, new Date());
+  if (!s) return null;
+  if (s.open)
+    return <span className="open-badge open-badge--open">● {s.allDay ? t('openAllDay') : t('openUntil', { time: s.until ?? '' })}</span>;
+  return <span className="open-badge">● {s.opensAt ? t('opensAt', { time: s.opensAt }) : t('closedNow')}</span>;
 }

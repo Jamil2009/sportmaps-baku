@@ -1,6 +1,7 @@
 import { inBaku } from './geo';
+import { parseDays, parseRanges } from './hours';
 import { isMobile, normalizePhone } from './phone';
-import type { SportId } from './types';
+import type { Session, SportId } from './types';
 
 /**
  * "Smart paste": the user copies text himself (an Instagram bio, a Google Maps link, a post
@@ -20,6 +21,8 @@ export interface PasteResult {
   sports: SportId[];
   /** A maps.app.goo.gl / goo.gl short link: coordinates aren't inside it. */
   shortMapLink: boolean;
+  /** Training times found in lines like "Пн, Ср, Пт 19:00–20:30". */
+  sessions: Session[];
 }
 
 const SPORT_WORDS: [SportId, RegExp][] = [
@@ -47,6 +50,10 @@ const SPORT_WORDS: [SportId, RegExp][] = [
 const PHONE =
   /(?<![\d+])(?:\+?994[ \t\-().]*)?\(?0?(?:10|12|18|22|24|25|50|51|55|60|70|77|99)\)?[ \t\-.]*\d{3}[ \t\-.]*\d{2}[ \t\-.]*\d{2}(?!\d)/g;
 
+const TRAINING = /трениров|занят|групп|секци|məşq|qrup|dərs|training|classes|class\b|session/i;
+const WORKING = /режим|час[ыа]? работы|работаем|график работы|iş saat|iş rejimi|açıqdır|open(ing)? hours|hours:/i;
+const WORKING_LABEL = /^.*?(режим работы|часы работы|работаем|график работы|iş saatları|iş rejimi|opening hours|hours)\s*[:\-–—]?\s*/i;
+
 const COORD = /(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/;
 
 /** Reads coordinates from a pasted maps link or a bare "40.40, 49.86" pair. */
@@ -71,7 +78,7 @@ export function findCoordinates(text: string): { lat: number; lng: number } | un
 }
 
 export function parsePaste(text: string): PasteResult {
-  const result: PasteResult = { phones: [], sports: [], shortMapLink: false };
+  const result: PasteResult = { phones: [], sports: [], shortMapLink: false, sessions: [] };
   const lines = text
     .split(/\r?\n/)
     .map((l) => l.trim())
@@ -127,6 +134,27 @@ export function parsePaste(text: string): PasteResult {
   const hours = /(\d{1,2}[:.]\d{2})\s*[-–—]\s*(\d{1,2}[:.]\d{2})/.exec(rest);
   if (hours) result.hours = `${hours[1]!.replace('.', ':')}–${hours[2]!.replace('.', ':')}`;
   if (/24\s*\/\s*7|24 saat|круглосуточно/i.test(text)) result.hours = '24/7';
+
+  // Lines with days and times: opening hours if they say so, otherwise training times.
+  const timeOf = (h: number) => `${String(Math.floor(h / 60) % 24).padStart(2, '0')}:${String(h % 60).padStart(2, '0')}`;
+  const dayLines = lines
+    .map((line) => ({ line, days: parseDays(line.replace(/\d{1,2}[:.]\d{2}/g, ' ')) }))
+    .filter((x) => x.days.length && /\d{1,2}[:.]\d{2}/.test(x.line));
+  const training = TRAINING.test(text) || dayLines.filter((x) => !WORKING.test(x.line)).length >= 2;
+  const hourLines: string[] = [];
+  for (const { line, days } of dayLines) {
+    if (WORKING.test(line) || !training) {
+      hourLines.push(line.replace(WORKING_LABEL, '').replace(/^[^\p{L}\d]+/u, '').trim());
+      continue;
+    }
+    const ranges = parseRanges(line);
+    if (ranges.length) for (const [s, e] of ranges) result.sessions.push({ days, start: timeOf(s), end: timeOf(e) });
+    else {
+      const single = /(\d{1,2})[:.](\d{2})/.exec(line)!;
+      result.sessions.push({ days, start: `${single[1]!.padStart(2, '0')}:${single[2]}` });
+    }
+  }
+  if (hourLines.length) result.hours = hourLines.join('; ');
 
   const price = /(\d+(?:[.,]\d+)?)\s*(azn|manat|man\b|₼|ман)/i.exec(rest);
   if (price) result.price = `${price[1]} AZN`;

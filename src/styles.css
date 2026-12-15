@@ -1350,3 +1350,24 @@ a {
   height: 100%;
   background: var(--c);
 }
+
+/* Open now, favorites */
+.open-badge {
+  font-size: 13px;
+  font-weight: 600;
+  color: #9a3412;
+}
+.open-badge--open {
+  color: #15803d;
+}
+.detail > .open-badge {
+  display: block;
+  margin: 2px 0;
+}
+.fav-star {
+  color: #f59e0b;
+}
+.fav-btn--on {
+  color: #d97706;
+  font-weight: 600;
+}

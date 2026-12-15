@@ -13,7 +13,7 @@ import type { DistrictId, DistrictShape, FeatureId, ListedCoach, ListedVenue, Se
 import { useLang } from '../i18n';
 import { formatDistance, Photo } from './bits';
 import { LocationPicker, type LatLng } from './LocationPicker';
-import { SectionsEditor } from './SectionsEditor';
+import { newSection, SectionsEditor } from './SectionsEditor';
 
 interface Props {
   initial?: ListedVenue | undefined;
@@ -135,6 +135,17 @@ export function VenueForm({ initial, venues, coaches, districts, onSaved, onCanc
     if (r.lat !== undefined && r.lng !== undefined) (setPos({ lat: r.lat, lng: r.lng }), found.push(t('location')));
     const newSports = r.sports.filter((s) => !sports.includes(s));
     if (newSports.length) (setSports([...sports, ...newSports]), found.push(t('sports')));
+    // Training times go into the section of the pasted sport (created if needed).
+    if (r.sessions.length) {
+      const sport = r.sports[0] ?? sports[0] ?? 'boxing';
+      const i = sections.findIndex((x) => x.sport === sport);
+      if (i >= 0) {
+        const cur = sections[i]!;
+        const kept = cur.sessions.filter((x) => x.days.length);
+        setSections(sections.map((x, k) => (k === i ? { ...cur, sessions: [...kept, ...r.sessions] } : x)));
+      } else setSections([...sections, { ...newSection(sport), sessions: r.sessions }]);
+      found.push(t('scheduleFound'));
+    }
     const notes = [found.length ? t('smartFound', { list: found.join(', ') }) : t('smartNothing')];
     if (r.shortMapLink) notes.push(t('shortLinkHint'));
     setPasteNote(notes.join(' '));

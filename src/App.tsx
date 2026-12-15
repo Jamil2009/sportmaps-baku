@@ -66,7 +66,14 @@ export function App() {
   const coaches = useMemo(() => (data ? mergeCoaches(data.coaches, coachDrafts) : []), [data, coachDrafts]);
   const venues = useMemo(() => (data ? mergeVenues(data, drafts, coaches) : []), [data, drafts, coaches]);
   const draftCount = drafts.length + coachDrafts.length;
-  const visible = useMemo(() => applyFilters(venues, filters, near), [venues, filters, near]);
+  // Saving a favourite changes what the "Saved places" filter shows.
+  const [favTick, setFavTick] = useState(0);
+  useEffect(() => {
+    const on = () => setFavTick((n) => n + 1);
+    window.addEventListener('sportmaps-favorites', on);
+    return () => window.removeEventListener('sportmaps-favorites', on);
+  }, []);
+  const visible = useMemo(() => applyFilters(venues, filters, near), [venues, filters, near, favTick]); // eslint-disable-line
   const selectedId = route.name === 'venue' ? route.id : undefined;
   const selected = venues.find((v) => v.id === selectedId);
 
