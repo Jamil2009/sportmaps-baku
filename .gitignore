@@ -5,3 +5,5 @@ dist
 Thumbs.db
 # Exports from the phone (zip files with drafts) — import them, don't commit them
 *.zip
+# Local settings (Supabase keys for development)
+.env.local

@@ -1,0 +1,143 @@
+-- SportMaps Baku — database for "Suggest a place", moderation and online publishing.
+--
+-- How to use: Supabase dashboard → SQL Editor → New query → paste this whole file → Run.
+-- It is safe to run again (everything is "if not exists" / replaced).
+-- At the very end, put YOUR e-mail into the moderators table (see the last lines).
+--
+-- Who can do what:
+--   * anyone (the site's public key): send a suggestion with 2–8 photos; read published venues
+--     and published photos. Visitors can NOT read other people's suggestions or contacts.
+--   * moderators (logged in, e-mail listed in public.moderators): read suggestions and their
+--     photos, approve / reject them, publish and edit venues.
+
+create extension if not exists pgcrypto;
+
+-- ── Moderators ────────────────────────────────────────────────────────────────────────────────
+create table if not exists public.moderators (
+  email text primary key
+);
+alter table public.moderators enable row level security;
+-- No policies: nobody can read or change this list through the site, only in the dashboard.
+
+create or replace function public.is_moderator() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.moderators m
+    where lower(m.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+  );
+$$;
+
+-- ── Suggestions from visitors ─────────────────────────────────────────────────────────────────
+create table if not exists public.submissions (
+  id uuid primary key,
+  created_at timestamptz not null default now(),
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  -- The suggested venue, same shape as a venue in venues.json (without photos).
+  data jsonb not null,
+  -- Paths in the private "submissions" bucket: pending/<id>/<n>.jpg
+  photos text[] not null,
+  -- Optional, seen only by moderators, never published.
+  contact text,
+  consent boolean not null,
+  reject_reason text,
+  reviewed_at timestamptz,
+  venue_id text
+);
+alter table public.submissions enable row level security;
+
+drop policy if exists "anyone can suggest" on public.submissions;
+create policy "anyone can suggest" on public.submissions for insert to anon, authenticated
+with check (
+  status = 'pending'
+  and consent = true
+  and cardinality(photos) between 2 and 8
+  and length(data::text) < 20000
+  and coalesce(length(contact), 0) < 200
+  and length(trim(coalesce(data ->> 'name', ''))) between 2 and 120
+  and reject_reason is null and reviewed_at is null and venue_id is null
+);
+
+drop policy if exists "moderators read suggestions" on public.submissions;
+create policy "moderators read suggestions" on public.submissions for select to authenticated
+using (public.is_moderator());
+
+drop policy if exists "moderators review suggestions" on public.submissions;
+create policy "moderators review suggestions" on public.submissions for update to authenticated
+using (public.is_moderator()) with check (public.is_moderator());
+
+drop policy if exists "moderators delete suggestions" on public.submissions;
+create policy "moderators delete suggestions" on public.submissions for delete to authenticated
+using (public.is_moderator());
+
+-- Flood guard: at most 10 suggestions a minute and 300 waiting for review.
+create or replace function public.limit_suggestions() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if (select count(*) from public.submissions where status = 'pending') >= 300 then
+    raise exception 'too many suggestions are waiting for review, please try later';
+  end if;
+  if (select count(*) from public.submissions where created_at > now() - interval '1 minute') >= 10 then
+    raise exception 'too many suggestions right now, please try again in a minute';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists submissions_limit on public.submissions;
+create trigger submissions_limit before insert on public.submissions
+for each row execute function public.limit_suggestions();
+
+-- ── Published venues (approved suggestions + places published from the owner's phone) ────────
+create table if not exists public.venues (
+  id text primary key,
+  data jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.venues enable row level security;
+
+drop policy if exists "everyone reads venues" on public.venues;
+create policy "everyone reads venues" on public.venues for select to anon, authenticated using (true);
+
+drop policy if exists "moderators write venues" on public.venues;
+create policy "moderators write venues" on public.venues for all to authenticated
+using (public.is_moderator()) with check (public.is_moderator());
+
+-- ── Photo storage ─────────────────────────────────────────────────────────────────────────────
+-- "submissions": private, photos waiting for review. "photos": public, published photos.
+-- JPEG only (the app re-encodes every photo, which also removes location and camera data).
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values
+  ('submissions', 'submissions', false, 3145728, array['image/jpeg']),
+  ('photos', 'photos', true, 3145728, array['image/jpeg'])
+on conflict (id) do update
+  set public = excluded.public,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "anyone uploads suggestion photos" on storage.objects;
+create policy "anyone uploads suggestion photos" on storage.objects for insert to anon, authenticated
+with check (bucket_id = 'submissions' and (storage.foldername(name))[1] = 'pending');
+
+drop policy if exists "moderators read suggestion photos" on storage.objects;
+create policy "moderators read suggestion photos" on storage.objects for select to authenticated
+using (bucket_id = 'submissions' and public.is_moderator());
+
+drop policy if exists "moderators delete suggestion photos" on storage.objects;
+create policy "moderators delete suggestion photos" on storage.objects for delete to authenticated
+using (bucket_id = 'submissions' and public.is_moderator());
+
+drop policy if exists "moderators add photos" on storage.objects;
+create policy "moderators add photos" on storage.objects for insert to authenticated
+with check (bucket_id = 'photos' and public.is_moderator());
+
+drop policy if exists "moderators change photos" on storage.objects;
+create policy "moderators change photos" on storage.objects for update to authenticated
+using (bucket_id = 'photos' and public.is_moderator());
+
+drop policy if exists "moderators remove photos" on storage.objects;
+create policy "moderators remove photos" on storage.objects for delete to authenticated
+using (bucket_id = 'photos' and public.is_moderator());
+
+-- ── YOUR e-mail as the moderator (replace it, then run) ───────────────────────────────────────
+-- Use the same e-mail as the user you create in Authentication → Users.
+insert into public.moderators (email) values ('REPLACE-WITH-YOUR-EMAIL@example.com')
+on conflict do nothing;

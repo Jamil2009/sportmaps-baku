@@ -7,7 +7,8 @@ import type { Audience, Coach, FeatureId, Section, SportId, Venue } from './type
  * OpenStreetMap): keep only known values, so one bad record can't break the map for everyone.
  */
 const str = (x: unknown, max = 2000) => (typeof x === 'string' && x.trim() ? x.trim().slice(0, max) : undefined);
-const PHOTO_ID = /^p_[a-z0-9]+$/;
+/** p_ = photo in the repo or on this device, r_ = published online (Supabase storage). */
+const PHOTO_ID = /^[pr]_[a-z0-9]+$/;
 const ENTRY_ID = /^[a-z0-9_-]{2,40}$/i;
 const sportOk = (s: unknown): s is SportId => typeof s === 'string' && s in SPORT_BY_ID;
 const AUDIENCES: Audience[] = ['kids', 'adults', 'women'];
@@ -82,7 +83,7 @@ export function cleanVenue(raw: unknown): Venue | undefined {
     lng,
     photos: (Array.isArray(r['photos']) ? r['photos'] : []).filter((p): p is string => typeof p === 'string' && PHOTO_ID.test(p)),
     features: (Array.isArray(r['features']) ? r['features'] : []).filter((f): f is FeatureId => FEATURES.some((x) => x.id === f)),
-    source: r['source'] === 'internet' || r['source'] === 'osm' ? r['source'] : 'visit',
+    source: r['source'] === 'internet' || r['source'] === 'osm' || r['source'] === 'community' ? r['source'] : 'visit',
     createdAt: str(r['createdAt'], 40) ?? r['updatedAt'],
     updatedAt: r['updatedAt'],
   };

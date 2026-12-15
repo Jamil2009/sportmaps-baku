@@ -15,8 +15,9 @@ import { defineConfig } from 'vitest/config';
 const CSP = [
   "default-src 'self'",
   "script-src 'self'",
-  "connect-src 'self' https://nominatim.openstreetmap.org",
-  "img-src 'self' data: blob: https://tile.openstreetmap.org",
+  // Supabase (suggestions, moderation, online venues) when it is configured.
+  "connect-src 'self' https://nominatim.openstreetmap.org https://*.supabase.co",
+  "img-src 'self' data: blob: https://tile.openstreetmap.org https://*.supabase.co",
   "worker-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "object-src 'none'",

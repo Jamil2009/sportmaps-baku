@@ -2,11 +2,14 @@ import { DISTRICT_BY_ID, SPORT_BY_ID } from './catalog';
 import { nearestMetro } from './geo';
 import { fold } from './search';
 import { cleanCoaches, cleanVenues } from './validate';
+import { fetchOnlineVenues } from './online';
 import type { Coach, DistrictShape, Lang, ListedCoach, ListedVenue, MetroStation, Venue, VenueStatus } from './types';
 
 export interface DataSet {
   osm: Venue[];
   published: Venue[];
+  /** Published online (approved suggestions, places published from the phone). */
+  online: Venue[];
   coaches: Coach[];
   districts: DistrictShape[];
   metro: MetroStation[];
@@ -23,16 +26,18 @@ async function getJson<T>(file: string, fallback: T): Promise<T> {
 }
 
 export async function loadDataSet(): Promise<DataSet> {
-  const [osm, published, coaches, districts, metro] = await Promise.all([
+  const [osm, published, coaches, districts, metro, online] = await Promise.all([
     getJson<{ venues: unknown }>('osm-venues.json', { venues: [] }),
     getJson<{ venues: unknown }>('venues.json', { venues: [] }),
     getJson<{ coaches: unknown }>('coaches.json', { coaches: [] }),
     getJson<DistrictShape[]>('districts.json', []),
     getJson<MetroStation[]>('metro.json', []),
+    fetchOnlineVenues(),
   ]);
   return {
     osm: cleanVenues(osm.venues),
     published: cleanVenues(published.venues),
+    online,
     coaches: cleanCoaches(coaches.coaches),
     districts,
     metro,
@@ -56,6 +61,11 @@ export function mergeVenues(data: DataSet, local: Venue[], coaches: ListedCoach[
   const byId = new Map<string, { v: Venue; status: VenueStatus }>();
   for (const v of data.osm) byId.set(v.id, { v, status: 'osm' });
   for (const v of data.published) byId.set(v.id, { v, status: 'published' });
+  // Online wins over the repo when both have a venue (it is the newer, edited copy).
+  for (const v of data.online) {
+    const prev = byId.get(v.id);
+    if (!prev || prev.status === 'osm' || prev.v.updatedAt <= v.updatedAt) byId.set(v.id, { v, status: 'published' });
+  }
   for (const v of local) byId.set(v.id, { v, status: 'draft' });
   const out: ListedVenue[] = [];
   for (const { v, status } of byId.values()) {

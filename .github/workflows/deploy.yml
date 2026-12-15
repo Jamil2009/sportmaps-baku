@@ -26,6 +26,11 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run build
+        # The online part (suggestions, moderation). Public values, set in the repository's
+        # Settings → Secrets and variables → Actions → Variables. Empty = the site works without it.
+        env:
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

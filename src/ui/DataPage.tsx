@@ -6,6 +6,7 @@ import { canPublishToRepo, exportDrafts, importDrafts, publishToRepo } from '../
 import type { Coach, Venue } from '../core/types';
 import { useLang } from '../i18n';
 import { goBack } from '../router';
+import { onlineEnabled } from '../core/online';
 
 interface Props {
   drafts: Venue[];
@@ -121,6 +122,14 @@ export function DataPage({ drafts, coachDrafts, published, publishedCoaches, osm
       </section>
 
       <section className="data-actions">
+        {onlineEnabled && (
+          <div>
+            <a className="btn btn--primary" href="#/moderate">
+              🛡 {t('moderation')}
+            </a>
+            <p className="hint">{t('publishOnlineHint')}</p>
+          </div>
+        )}
         <div>
           <a className="btn btn--primary" href="#/batch">
             📷 {t('batchOpen')}

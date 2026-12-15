@@ -43,7 +43,11 @@ export function StatusBadge({ v }: { v: ListedVenue }) {
         ✓ {t('verified', { date: new Date(v.verifiedAt).toLocaleDateString(lang === 'zh' ? 'zh-CN' : lang) })}
       </span>
     );
-  return <span className="badge badge--muted">{v.source === 'osm' ? t('fromOsm') : t('notVerified')}</span>;
+  return (
+    <span className="badge badge--muted">
+      {v.source === 'osm' ? t('fromOsm') : v.source === 'community' ? t('fromCommunity') : t('notVerified')}
+    </span>
+  );
 }
 
 export function useToast(): [string | undefined, (msg: string) => void] {

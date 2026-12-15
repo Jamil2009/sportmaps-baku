@@ -49,8 +49,9 @@ export type DistrictId =
   | 'garadagh'
   | 'pirallahi';
 
-/** visit = found in person; internet = taken from a website or social media; osm = imported. */
-export type Source = 'visit' | 'internet' | 'osm';
+/** visit = found in person; internet = from a website or social media; osm = imported;
+ *  community = suggested by a visitor and approved by a moderator. */
+export type Source = 'visit' | 'internet' | 'osm' | 'community';
 
 export interface Venue {
   id: string;

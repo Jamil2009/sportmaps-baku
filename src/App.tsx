@@ -11,6 +11,9 @@ import { CoachForm, CoachList, CoachPage } from './ui/Coaches';
 import { DataPage } from './ui/DataPage';
 import { AboutPage, CheckList } from './ui/Pages';
 import { BatchImport } from './ui/BatchImport';
+import { Moderate } from './ui/Moderate';
+import { Suggest } from './ui/Suggest';
+import { currentModerator, hasStoredLogin, onlineEnabled } from './core/online';
 import { MapView } from './ui/MapView';
 import { locate, NearBar, type Near } from './ui/NearBar';
 import { VenueDetail } from './ui/VenueDetail';
@@ -134,7 +137,15 @@ export function App() {
   const ctx = useMemo(() => ({ lang, t, setLang }), [lang, t]);
   // Phone bottom menu: everywhere except full-screen forms.
   const browsing = route.name === 'home' || route.name === 'venue';
-  const showTabs = !['add', 'edit', 'coach-add', 'coach-edit'].includes(route.name);
+  const showTabs = !['add', 'edit', 'coach-add', 'coach-edit', 'suggest'].includes(route.name);
+
+  // With the online part on, visitors' "+" suggests a place for moderation; the owner (logged in
+  // as moderator on this device) keeps adding drafts as before.
+  const [isModerator, setIsModerator] = useState(false);
+  useEffect(() => {
+    if (hasStoredLogin()) void currentModerator().then((m) => setIsModerator(!!m), () => {});
+  }, [route.name]);
+  const addPath = onlineEnabled && !isModerator ? '/suggest' : '/add';
 
   const header = (
     <header className="topbar">
@@ -213,6 +224,9 @@ export function App() {
     );
   else if (route.name === 'coaches') page = <CoachList coaches={coaches} venues={venues} />;
   else if (route.name === 'check') page = <CheckList venues={venues} near={near} onHide={(v) => void remove(v, false)} />;
+  else if (route.name === 'suggest') page = <Suggest venues={venues} districts={data.districts} />;
+  else if (route.name === 'moderate')
+    page = <Moderate venues={venues} drafts={drafts.length} onChanged={() => void reload(true)} />;
   else if (route.name === 'batch') page = <BatchImport venues={venues} districts={data.districts} onDone={() => void reload(false)} />;
   else if (route.name === 'about') page = <AboutPage venues={venues} coaches={coaches} />;
   else if (route.name === 'coach') {
@@ -277,7 +291,7 @@ export function App() {
             <button className="fab fab--small" onClick={locateMe} title={t('nearMe')} aria-label={t('nearMe')}>
               ◎
             </button>
-            <button className="fab hide-sm" onClick={() => go('/add')}>
+            <button className="fab hide-sm" onClick={() => go(addPath)}>
               ＋ <span>{t('addHere')}</span>
             </button>
           </div>
@@ -306,7 +320,7 @@ export function App() {
               <span aria-hidden="true">☰</span>
               {t('list')}
             </button>
-            <button className="tab-add" onClick={() => go('/add')} aria-label={t('add')}>
+            <button className="tab-add" onClick={() => go(addPath)} aria-label={t('add')}>
               <span aria-hidden="true">＋</span>
             </button>
             <a className={route.name.startsWith('coach') ? 'on' : ''} href="#/coaches">

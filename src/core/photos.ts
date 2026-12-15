@@ -1,4 +1,5 @@
 import { inBaku } from './geo';
+import { isRemotePhoto, remotePhotoUrl } from './online';
 import { getPhoto, savePhoto } from './store';
 
 export interface ProcessedPhoto {
@@ -59,6 +60,7 @@ export async function photoUrl(id: string, thumb: boolean): Promise<string> {
   const key = id + (thumb ? '_t' : '');
   const cached = urlCache.get(key);
   if (cached) return cached;
+  if (isRemotePhoto(id)) return remotePhotoUrl(id, thumb);
   let url = `${import.meta.env.BASE_URL}data/photos/${key}.jpg`;
   try {
     const p = await getPhoto(id);
