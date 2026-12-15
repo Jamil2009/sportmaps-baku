@@ -1,0 +1,554 @@
+/*
+ * SportMaps Baku — visual layer on top of styles.css: palette for light and dark, map pins,
+ * cards, the venue sheet and the phone bottom menu. Layout and behaviour stay in styles.css.
+ */
+
+:root {
+  color-scheme: light dark;
+  --green: #0b7a55;
+  --green-2: #0e9567;
+  --green-soft: #e3f4ec;
+  --ink: #111a16;
+  --muted: #5b6963;
+  --line: #e2e8e5;
+  --bg: #f3f6f4;
+  --card: #ffffff;
+  --raised: #ffffff;
+  --warn-bg: #fff5dc;
+  --danger: #c2261d;
+  --radius: 14px;
+  --shadow-sm: 0 1px 2px rgb(16 40 30 / 0.06), 0 1px 3px rgb(16 40 30 / 0.06);
+  --shadow: 0 8px 28px rgb(16 40 30 / 0.16);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  font-feature-settings: 'tnum' 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --green: #2fbf86;
+    --green-2: #46d09a;
+    --green-soft: #143327;
+    --ink: #e7efeb;
+    --muted: #9aaba3;
+    --line: #26332e;
+    --bg: #0d1412;
+    --card: #141d1a;
+    --raised: #1a2521;
+    --warn-bg: #3a2f12;
+    --danger: #ff7b72;
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+  }
+  /* Dark map: invert the light OpenStreetMap tiles. Pins and clusters are not touched. */
+  .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9) saturate(0.6);
+  }
+  .leaflet-container {
+    background: #1b2320;
+  }
+  .leaflet-control-attribution,
+  .leaflet-bar a {
+    background: var(--raised) !important;
+    color: var(--muted) !important;
+  }
+  .badge--ok {
+    background: #123a24 !important;
+    color: #7ee2a8 !important;
+  }
+  .badge--muted {
+    background: #1f2a26 !important;
+  }
+  .badge--draft {
+    background: #3a2d0e !important;
+    color: #f8c85c !important;
+  }
+  .note {
+    background: var(--green-soft) !important;
+  }
+  .open-badge {
+    color: #f0a36b !important;
+  }
+  .open-badge--open,
+  .today-line--now {
+    color: #5fd598 !important;
+  }
+  .today-line,
+  .card-dist,
+  .near-label {
+    color: #7fb2ff !important;
+  }
+}
+
+body {
+  background: var(--bg);
+}
+
+/* Buttons and inputs: one look everywhere */
+.btn {
+  border-radius: 11px;
+  background: var(--raised);
+  color: var(--ink);
+  transition: background 0.15s, border-color 0.15s, transform 0.1s var(--ease);
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.btn--primary {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+  box-shadow: 0 2px 8px rgb(11 122 85 / 0.25);
+}
+.btn--ghost {
+  background: transparent;
+  box-shadow: none;
+}
+input,
+select,
+textarea {
+  background: var(--raised);
+  color: var(--ink);
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--green) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 22%, transparent);
+}
+
+/* Top bar */
+.topbar {
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  backdrop-filter: saturate(1.4) blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.lang {
+  background: var(--raised);
+  color: var(--ink);
+}
+
+/* Panels */
+.side,
+.filters,
+.near,
+.detail-top {
+  background: var(--card);
+}
+.search,
+.near-form input {
+  background: var(--bg);
+  border-color: transparent;
+  border-radius: 12px;
+}
+.chip {
+  background: var(--raised);
+  color: var(--ink);
+  transition: background 0.15s, border-color 0.15s;
+}
+.chip--on {
+  background: color-mix(in srgb, var(--c) 16%, var(--card));
+  border-color: var(--c);
+}
+.chip--static {
+  border-color: color-mix(in srgb, var(--c) 45%, var(--card));
+}
+
+/* List cards */
+.card {
+  background: var(--card);
+  border-color: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  padding: 10px;
+  gap: 12px;
+  transition: transform 0.15s var(--ease), box-shadow 0.15s, border-color 0.15s;
+}
+@media (hover: hover) {
+  .card:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow);
+    border-color: transparent;
+  }
+}
+.card-photo {
+  width: 78px;
+  height: 78px;
+  border-radius: 12px;
+}
+.card-photo--empty {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c) 22%, var(--card)), color-mix(in srgb, var(--c) 8%, var(--card)));
+}
+.card-title {
+  font-size: 15.5px;
+  letter-spacing: -0.01em;
+}
+.card-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.card-dist {
+  background: color-mix(in srgb, #2563eb 10%, var(--card));
+  border-radius: 999px;
+  padding: 1px 8px;
+  height: fit-content;
+}
+.badge {
+  font-weight: 600;
+}
+.empty {
+  text-align: center;
+  padding: 30px 10px;
+}
+.empty-icon {
+  font-size: 40px;
+  opacity: 0.7;
+}
+
+/* Map pins: a classic teardrop for real places, small dots for imported unchecked ones. */
+.pin {
+  --c: var(--green);
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 50% 50% 50% 4px;
+  transform: rotate(-45deg);
+  background: var(--c);
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.3);
+  display: grid;
+  place-items: center;
+  transition: transform 0.15s var(--ease);
+}
+.pin > span {
+  transform: rotate(45deg);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+}
+.pin:hover {
+  transform: rotate(-45deg) scale(1.1);
+}
+.pin i {
+  transform: rotate(45deg);
+  right: -5px;
+  top: -5px;
+}
+.pin--draft > span {
+  outline: 2px dashed var(--c);
+  outline-offset: -4px;
+}
+.pin--selected {
+  transform: rotate(-45deg) scale(1.25);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 35%, transparent), 0 4px 12px rgb(0 0 0 / 0.35);
+  z-index: 1000;
+}
+.pin--osm:not(.pin--verified) {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  transform: none;
+  background: #fff;
+  border: 2.5px solid var(--c);
+  opacity: 0.9;
+}
+.pin--osm:not(.pin--verified) > span {
+  transform: none;
+  width: auto;
+  height: auto;
+  background: none;
+  font-size: 12px;
+}
+.pin--osm:not(.pin--verified):hover {
+  transform: scale(1.15);
+}
+.pin--osm.pin--selected:not(.pin--verified) {
+  transform: scale(1.4);
+}
+.cluster {
+  background: radial-gradient(circle at 30% 30%, var(--green-2), var(--green));
+  border: 3px solid rgb(255 255 255 / 0.9);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Floating buttons */
+.fab {
+  background: var(--green);
+  box-shadow: 0 6px 18px rgb(11 122 85 / 0.35);
+  transition: transform 0.12s var(--ease);
+}
+.fab:active {
+  transform: scale(0.95);
+}
+.fab--small {
+  background: var(--raised);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+/* Venue page */
+.detail-hero {
+  --c: var(--green);
+  height: 120px;
+  margin: 4px 0 10px;
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font-size: 46px;
+  background:
+    radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--c) 35%, transparent), transparent 60%),
+    linear-gradient(135deg, color-mix(in srgb, var(--c) 22%, var(--card)), color-mix(in srgb, var(--c) 6%, var(--card)));
+}
+.detail-title {
+  font-size: 24px;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.gallery-item {
+  border-radius: var(--radius);
+}
+.action-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+  gap: 8px;
+  margin: 14px 0;
+}
+.action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 64px;
+  padding: 8px 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.1s var(--ease), background 0.15s;
+}
+.action span {
+  font-size: 20px;
+}
+.action:active {
+  transform: scale(0.96);
+}
+.action--primary {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+.fact {
+  border-color: var(--line);
+}
+.section-card {
+  background: var(--raised);
+  box-shadow: var(--shadow-sm);
+}
+.sheet-handle {
+  display: none;
+}
+
+/* Pages */
+.form section,
+.data-actions > div,
+.coach-page,
+.about,
+.batch-group {
+  background: var(--card) !important;
+  border-color: var(--line) !important;
+  box-shadow: var(--shadow-sm);
+}
+.form-head {
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(8px);
+}
+.session-edit,
+.stat {
+  background: var(--bg) !important;
+}
+.days button,
+.segmented button {
+  background: var(--raised);
+  color: var(--ink);
+}
+.segmented button.on {
+  background: var(--green-soft);
+}
+.toast {
+  background: var(--ink);
+  color: var(--bg);
+  border-radius: 12px;
+}
+
+/* Loading skeleton */
+.loading {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 420px;
+}
+.skeleton-card {
+  display: flex;
+  gap: 12px;
+  padding: 10px;
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.skeleton {
+  border-radius: 8px;
+  height: 14px;
+  background: linear-gradient(90deg, var(--line), color-mix(in srgb, var(--line) 40%, var(--card)), var(--line));
+  background-size: 200% 100%;
+  animation: shimmer 1.2s infinite linear;
+}
+.skeleton-photo {
+  width: 78px;
+  height: 78px;
+  border-radius: 12px;
+  flex: none;
+}
+.skeleton-lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  justify-content: center;
+}
+.skeleton--short {
+  width: 55%;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Phone bottom menu */
+.tabbar {
+  display: none;
+}
+@media (max-width: 800px) {
+  .tabbar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: end;
+    flex: none;
+    z-index: 1100;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--card) 92%, transparent);
+    backdrop-filter: saturate(1.4) blur(12px);
+    border-top: 1px solid var(--line);
+  }
+  .tabbar > a,
+  .tabbar > button {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 0;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .tabbar span {
+    font-size: 20px;
+    line-height: 1.1;
+  }
+  .tabbar .on {
+    color: var(--green);
+  }
+  .tabbar .tab-add {
+    align-self: center;
+  }
+  .tabbar .tab-add span {
+    display: grid;
+    place-items: center;
+    width: 50px;
+    height: 50px;
+    margin-top: -22px;
+    border-radius: 50%;
+    background: var(--green);
+    color: #fff;
+    font-size: 28px;
+    font-weight: 400;
+    box-shadow: 0 6px 16px rgb(11 122 85 / 0.4);
+    border: 4px solid var(--card);
+  }
+  .tab-count {
+    position: absolute;
+    top: 0;
+    right: calc(50% - 22px);
+    min-width: 17px;
+    padding: 0 4px;
+    border-radius: 9px;
+    background: #f59e0b;
+    color: #fff;
+    font-style: normal;
+    font-size: 10px;
+    line-height: 17px;
+  }
+  .fabs {
+    bottom: 16px;
+  }
+  .sheet-handle {
+    display: block;
+    width: 40px;
+    height: 5px;
+    margin: 6px auto 0;
+    border-radius: 3px;
+    background: var(--line);
+  }
+  .browse--detail .side {
+    border-radius: 20px 20px 0 0;
+  }
+  .side .filters {
+    background: linear-gradient(var(--card) 75%, transparent);
+  }
+  .detail-hero {
+    height: 96px;
+    font-size: 40px;
+  }
+  .map-toggle {
+    display: none !important; /* the bottom menu has "Map" */
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -177,7 +177,12 @@ export function VenueList({
   return (
     <div className="list">
       <div className="list-count">{t('venuesCount', { n: venues.length })}</div>
-      {!venues.length && <p className="empty">{t('nothingFound')}</p>}
+      {!venues.length && (
+        <div className="empty">
+          <div className="empty-icon">🔎</div>
+          <p>{t('nothingFound')}</p>
+        </div>
+      )}
       {rows.slice(0, limit).map(({ v, d }) => (
         <button key={v.id} className="card" onClick={() => onSelect(v.id)}>
           {v.photos[0] ? (
@@ -196,12 +201,18 @@ export function VenueList({
               {d !== undefined && <span className="card-dist">{formatDistance(d, t)}</span>}
             </div>
             <div className="card-meta">
-              {v.sports.map((s) => SPORT_BY_ID[s].emoji).join(' ')}
+              {v.sports
+                .filter((s) => s !== 'other' || v.sports.length === 1)
+                .slice(0, 3)
+                .map((s) => SPORT_BY_ID[s].names[lang])
+                .join(', ')}
               {v.district ? ` · ${DISTRICT_BY_ID[v.district].names[lang]}` : ''}
             </div>
             <TodayLine sections={v.sections} />
-            <OpenBadge hours={v.hours} />
-            <StatusBadge v={v} />
+            <div className="card-badges">
+              <OpenBadge hours={v.hours} />
+              <StatusBadge v={v} />
+            </div>
           </div>
         </button>
       ))}

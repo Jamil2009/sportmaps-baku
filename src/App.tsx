@@ -10,6 +10,7 @@ import { applyFilters, EMPTY_FILTERS, FilterBar, VenueList, type Filters } from 
 import { CoachForm, CoachList, CoachPage } from './ui/Coaches';
 import { DataPage } from './ui/DataPage';
 import { AboutPage, CheckList } from './ui/Pages';
+import { BatchImport } from './ui/BatchImport';
 import { MapView } from './ui/MapView';
 import { locate, NearBar, type Near } from './ui/NearBar';
 import { VenueDetail } from './ui/VenueDetail';
@@ -131,6 +132,9 @@ export function App() {
   }, [selectedId]);
 
   const ctx = useMemo(() => ({ lang, t, setLang }), [lang, t]);
+  // Phone bottom menu: everywhere except full-screen forms.
+  const browsing = route.name === 'home' || route.name === 'venue';
+  const showTabs = !['add', 'edit', 'coach-add', 'coach-edit'].includes(route.name);
 
   const header = (
     <header className="topbar">
@@ -144,10 +148,10 @@ export function App() {
       <a className="btn btn--ghost btn--small" href="#/about" title={t('about')} aria-label={t('about')}>
         ⓘ
       </a>
-      <a className="btn btn--ghost btn--small" href="#/coaches" title={t('coaches')} aria-label={t('coaches')}>
+      <a className="btn btn--ghost btn--small hide-sm" href="#/coaches" title={t('coaches')} aria-label={t('coaches')}>
         👤 <span className="hide-sm">{t('coaches')}</span>
       </a>
-      <a className="btn btn--ghost btn--small" href="#/data" title={t('data')} aria-label={draftCount ? `${t('data')} (${draftCount})` : t('data')}>
+      <a className="btn btn--ghost btn--small hide-sm" href="#/data" title={t('data')} aria-label={draftCount ? `${t('data')} (${draftCount})` : t('data')}>
         🗂 <span className="hide-sm">{t('data')}</span>
         {draftCount > 0 && <span className="count">{draftCount}</span>}
       </a>
@@ -162,7 +166,20 @@ export function App() {
   );
 
   let page: React.ReactNode;
-  if (!data) page = <p className="loading">{t('loading')}</p>;
+  if (!data)
+    page = (
+      <div className="loading" aria-busy="true" aria-label={t('loading')}>
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="skeleton-card">
+            <div className="skeleton skeleton-photo" />
+            <div className="skeleton-lines">
+              <div className="skeleton" />
+              <div className="skeleton skeleton--short" />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
   else if (route.name === 'add' || route.name === 'edit') {
     const initial = route.name === 'edit' ? venues.find((v) => v.id === route.id) : undefined;
     page = (
@@ -196,6 +213,7 @@ export function App() {
     );
   else if (route.name === 'coaches') page = <CoachList coaches={coaches} venues={venues} />;
   else if (route.name === 'check') page = <CheckList venues={venues} near={near} onHide={(v) => void remove(v, false)} />;
+  else if (route.name === 'batch') page = <BatchImport venues={venues} districts={data.districts} onDone={() => void reload(false)} />;
   else if (route.name === 'about') page = <AboutPage venues={venues} coaches={coaches} />;
   else if (route.name === 'coach') {
     const c = coaches.find((x) => x.id === route.id);
@@ -259,10 +277,7 @@ export function App() {
             <button className="fab fab--small" onClick={locateMe} title={t('nearMe')} aria-label={t('nearMe')}>
               ◎
             </button>
-            <button className="fab fab--small show-sm" onClick={() => setListOpen(!listOpen)}>
-              {listOpen ? `🗺 ${t('map')}` : `☰ ${t('list')}`}
-            </button>
-            <button className="fab" onClick={() => go('/add')}>
+            <button className="fab hide-sm" onClick={() => go('/add')}>
               ＋ <span>{t('addHere')}</span>
             </button>
           </div>
@@ -275,6 +290,36 @@ export function App() {
       <div className="app">
         {header}
         {page}
+        {showTabs && (
+          <nav className="tabbar" aria-label={t('appName')}>
+            <button className={browsing && !listOpen ? 'on' : ''} onClick={() => (browsing ? setListOpen(false) : go('/'))}>
+              <span aria-hidden="true">🗺</span>
+              {t('map')}
+            </button>
+            <button
+              className={browsing && listOpen ? 'on' : ''}
+              onClick={() => {
+                setListOpen(true);
+                if (!browsing) go('/');
+              }}
+            >
+              <span aria-hidden="true">☰</span>
+              {t('list')}
+            </button>
+            <button className="tab-add" onClick={() => go('/add')} aria-label={t('add')}>
+              <span aria-hidden="true">＋</span>
+            </button>
+            <a className={route.name.startsWith('coach') ? 'on' : ''} href="#/coaches">
+              <span aria-hidden="true">👤</span>
+              {t('coaches')}
+            </a>
+            <a className={['data', 'check', 'batch'].includes(route.name) ? 'on' : ''} href="#/data">
+              <span aria-hidden="true">🗂</span>
+              {t('data')}
+              {draftCount > 0 && <i className="tab-count">{draftCount}</i>}
+            </a>
+          </nav>
+        )}
         {/* Always in the page, so screen readers announce new messages. */}
         <div className={`toast ${toast ? 'toast--on' : ''}`} role="status" aria-live="polite">
           {toast}

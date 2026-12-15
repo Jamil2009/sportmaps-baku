@@ -33,11 +33,10 @@ export async function addPhoto(file: File): Promise<ProcessedPhoto> {
   let takenAt: string | undefined;
   try {
     const exifr = (await import('exifr')).default; // loaded only when a photo is added
-    const meta = (await exifr.parse(file, { gps: true, pick: ['DateTimeOriginal', 'latitude', 'longitude'] })) as
-      | { latitude?: number; longitude?: number; DateTimeOriginal?: Date }
-      | undefined;
-    if (meta?.latitude && meta.longitude && inBaku(meta.latitude, meta.longitude))
-      gps = { lat: meta.latitude, lng: meta.longitude };
+    // Two reads: with "pick", exifr skips the GPS block, so the position is read on its own.
+    const pos = (await exifr.gps(file).catch(() => undefined)) as { latitude?: number; longitude?: number } | undefined;
+    if (pos?.latitude && pos.longitude && inBaku(pos.latitude, pos.longitude)) gps = { lat: pos.latitude, lng: pos.longitude };
+    const meta = (await exifr.parse(file, ['DateTimeOriginal']).catch(() => undefined)) as { DateTimeOriginal?: Date } | undefined;
     if (meta?.DateTimeOriginal instanceof Date) takenAt = meta.DateTimeOriginal.toISOString();
   } catch {
     // No EXIF: fine.

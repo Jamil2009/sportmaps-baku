@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { DISTRICT_BY_ID, FEATURES, KINDS } from '../core/catalog';
+import { DISTRICT_BY_ID, FEATURES, KINDS, SPORT_BY_ID } from '../core/catalog';
 import { displayName } from '../core/data';
 import { nearestMetro } from '../core/geo';
 import { formatPhone, whatsappLink } from '../core/phone';
@@ -52,6 +52,7 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
 
   return (
     <article className="detail">
+      <div className="sheet-handle" aria-hidden="true" />
       <div className="detail-top">
         <button className="btn btn--ghost" onClick={onClose}>
           ← {t('back')}
@@ -70,6 +71,16 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
         </button>
       </div>
 
+      {v.photos.length === 0 && (
+        <div className="detail-hero" style={{ '--c': SPORT_BY_ID[v.sports[0] ?? 'other'].color } as React.CSSProperties} aria-hidden="true">
+          {v.sports
+            .filter((x) => x !== 'other' || v.sports.length === 1)
+            .slice(0, 3)
+            .map((x) => (
+              <span key={x}>{SPORT_BY_ID[x].emoji}</span>
+            ))}
+        </div>
+      )}
       {v.photos.length > 0 && (
         <div className="gallery">
           {v.photos.map((id) => (
@@ -94,37 +105,39 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
         ))}
       </div>
 
-      <div className="actions">
+      {/* Big tap targets: on a phone these are what people use most. */}
+      <div className="action-grid">
+        <a className="action action--primary" href={`https://www.google.com/maps/dir/?api=1&destination=${v.lat},${v.lng}`} target="_blank" rel="noopener noreferrer">
+          <span aria-hidden="true">🧭</span>
+          {t('route')}
+        </a>
         {v.phone && (
-          <a className="btn" href={`tel:${v.phone}`}>
-            📞 {t('call')}
+          <a className="action" href={`tel:${v.phone}`}>
+            <span aria-hidden="true">📞</span>
+            {t('call')}
           </a>
         )}
         {v.whatsapp && (
-          <a className="btn" href={whatsappLink(v.whatsapp)} target="_blank" rel="noopener noreferrer">
-            💬 {t('whatsapp')}
+          <a className="action" href={whatsappLink(v.whatsapp)} target="_blank" rel="noopener noreferrer">
+            <span aria-hidden="true">💬</span>
+            {t('whatsapp')}
           </a>
         )}
         {v.instagram && (
-          <a className="btn" href={`https://instagram.com/${v.instagram}`} target="_blank" rel="noopener noreferrer">
-            📷 @{v.instagram}
+          <a className="action" href={`https://instagram.com/${v.instagram}`} target="_blank" rel="noopener noreferrer">
+            <span aria-hidden="true">📷</span>
+            Instagram
           </a>
         )}
         {v.website && (
-          <a className="btn" href={v.website} target="_blank" rel="noopener noreferrer">
-            🌐 {t('website')}
+          <a className="action" href={v.website} target="_blank" rel="noopener noreferrer">
+            <span aria-hidden="true">🌐</span>
+            {t('website')}
           </a>
         )}
-        <a
-          className="btn btn--primary"
-          href={`https://www.google.com/maps/dir/?api=1&destination=${v.lat},${v.lng}`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          🧭 {t('route')}
-        </a>
-        <button className="btn" onClick={share}>
-          🔗 {t('share')}
+        <button className="action" onClick={share}>
+          <span aria-hidden="true">🔗</span>
+          {t('share')}
         </button>
       </div>
 

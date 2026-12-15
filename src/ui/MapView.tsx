@@ -17,13 +17,12 @@ function venueIcon(v: ListedVenue, selected: boolean): L.DivIcon {
   const cls = ['pin', `pin--${v.status}`, v.verifiedAt ? 'pin--verified' : '', selected ? 'pin--selected' : '']
     .filter(Boolean)
     .join(' ');
-  const size = v.status === 'osm' && !v.verifiedAt ? 26 : 34;
-  return L.divIcon({
-    className: 'pin-wrap',
-    html: `<div class="${cls}" style="--c:${sport.color}">${sport.emoji}${v.verifiedAt ? '<i>✓</i>' : ''}</div>`,
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
-  });
+  // Imported, unchecked places are small dots; yours and checked ones are full map pins.
+  const small = v.status === 'osm' && !v.verifiedAt;
+  const html = `<div class="${cls}" style="--c:${sport.color}"><span>${sport.emoji}</span>${v.verifiedAt ? '<i>✓</i>' : ''}</div>`;
+  return small
+    ? L.divIcon({ className: 'pin-wrap', html, iconSize: [26, 26], iconAnchor: [13, 13] })
+    : L.divIcon({ className: 'pin-wrap', html, iconSize: [38, 46], iconAnchor: [19, 44] });
 }
 
 interface Props {

@@ -87,7 +87,9 @@ export function mergeCoaches(published: Coach[], local: Coach[]): ListedCoach[] 
 }
 
 /** Today as YYYY-MM-DD in the device's own time zone (Baku), not UTC. */
-export const today = () => {
-  const d = new Date();
+export const today = () => localDate(new Date());
+
+/** YYYY-MM-DD of a moment, in the device's time zone. */
+export const localDate = (d: Date) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };

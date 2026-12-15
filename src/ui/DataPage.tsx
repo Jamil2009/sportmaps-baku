@@ -122,6 +122,12 @@ export function DataPage({ drafts, coachDrafts, published, publishedCoaches, osm
 
       <section className="data-actions">
         <div>
+          <a className="btn btn--primary" href="#/batch">
+            📷 {t('batchOpen')}
+          </a>
+          <p className="hint">{t('batchHint')}</p>
+        </div>
+        <div>
           <a className="btn btn--primary" href="#/check">
             ✓ {t('toCheck')}
           </a>
