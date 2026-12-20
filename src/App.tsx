@@ -12,17 +12,39 @@ import { MapView } from './ui/MapView';
 import { locate, NearBar, type Near } from './ui/NearBar';
 import { VenueDetail } from './ui/VenueDetail';
 
+/**
+ * Loads a page on demand. After a new version is published, a page opened earlier asks for file
+ * names that no longer exist: then reload once to get the new version (instead of a blank page).
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function lazyPage<T extends React.ComponentType<any>>(load: () => Promise<T>) {
+  return lazy(async () => {
+    try {
+      const component = await load();
+      sessionStorage.removeItem('sportmaps.reloaded');
+      return { default: component };
+    } catch (e) {
+      if (!sessionStorage.getItem('sportmaps.reloaded')) {
+        sessionStorage.setItem('sportmaps.reloaded', '1');
+        location.reload();
+        return new Promise<never>(() => {}); // the page is reloading
+      }
+      throw e;
+    }
+  });
+}
+
 // Pages most visits never open load on demand, so the map appears sooner.
-const CoachForm = lazy(() => import('./ui/Coaches').then((m) => ({ default: m.CoachForm })));
-const CoachList = lazy(() => import('./ui/Coaches').then((m) => ({ default: m.CoachList })));
-const CoachPage = lazy(() => import('./ui/Coaches').then((m) => ({ default: m.CoachPage })));
-const DataPage = lazy(() => import('./ui/DataPage').then((m) => ({ default: m.DataPage })));
-const AboutPage = lazy(() => import('./ui/Pages').then((m) => ({ default: m.AboutPage })));
-const CheckList = lazy(() => import('./ui/Pages').then((m) => ({ default: m.CheckList })));
-const BatchImport = lazy(() => import('./ui/BatchImport').then((m) => ({ default: m.BatchImport })));
-const Moderate = lazy(() => import('./ui/Moderate').then((m) => ({ default: m.Moderate })));
-const Suggest = lazy(() => import('./ui/Suggest').then((m) => ({ default: m.Suggest })));
-const VenueForm = lazy(() => import('./ui/VenueForm').then((m) => ({ default: m.VenueForm })));
+const CoachForm = lazyPage(() => import('./ui/Coaches').then((m) => m.CoachForm));
+const CoachList = lazyPage(() => import('./ui/Coaches').then((m) => m.CoachList));
+const CoachPage = lazyPage(() => import('./ui/Coaches').then((m) => m.CoachPage));
+const DataPage = lazyPage(() => import('./ui/DataPage').then((m) => m.DataPage));
+const AboutPage = lazyPage(() => import('./ui/Pages').then((m) => m.AboutPage));
+const CheckList = lazyPage(() => import('./ui/Pages').then((m) => m.CheckList));
+const BatchImport = lazyPage(() => import('./ui/BatchImport').then((m) => m.BatchImport));
+const Moderate = lazyPage(() => import('./ui/Moderate').then((m) => m.Moderate));
+const Suggest = lazyPage(() => import('./ui/Suggest').then((m) => m.Suggest));
+const VenueForm = lazyPage(() => import('./ui/VenueForm').then((m) => m.VenueForm));
 
 const NEAR_KEY = 'sportmaps.near';
 
