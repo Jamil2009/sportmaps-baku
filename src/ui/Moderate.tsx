@@ -3,6 +3,7 @@ import { KINDS, SPORT_BY_ID, SPORTS } from '../core/catalog';
 import { distance } from '../core/geo';
 import {
   approveSubmission,
+  cleanAbandonedUploads,
   currentModerator,
   listSubmissions,
   publishDraftsOnline,
@@ -36,7 +37,11 @@ export function Moderate({ venues, drafts, onChanged }: { venues: ListedVenue[];
   const refresh = async () => {
     const me = await currentModerator().catch(() => undefined);
     setWho(me ?? null);
-    if (me) setList(await listSubmissions().catch((e) => (setNote(String(e)), [])));
+    if (me) {
+      setList(await listSubmissions().catch((e) => (setNote(String(e)), [])));
+      // Housekeeping in the background: photos of suggestions that never arrived.
+      void cleanAbandonedUploads().catch(() => {});
+    }
   };
   useEffect(() => {
     void refresh();

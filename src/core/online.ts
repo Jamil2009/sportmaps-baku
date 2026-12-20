@@ -151,6 +151,40 @@ export async function listSubmissions(status: Submission['status'] = 'pending'):
   return (data ?? []) as Submission[];
 }
 
+/**
+ * Photos left behind by suggestions that never arrived (the visitor closed the page, lost the
+ * connection or hit a limit after the photos were uploaded), plus photos of suggestions already
+ * reviewed. Runs quietly when the moderator opens moderation; files younger than an hour are
+ * kept, because a visitor may still be sending them. Returns how many files were removed.
+ */
+export async function cleanAbandonedUploads(minAgeMs = 60 * 60 * 1000): Promise<number> {
+  const sb = await client();
+  const bucket = sb.storage.from('submissions');
+  const { data: folders, error } = await bucket.list('pending', { limit: 1000 });
+  if (error || !folders?.length) return 0;
+  const ids = folders.map((f) => f.name).filter((n) => /^[0-9a-f-]{36}$/.test(n));
+  const status = new Map<string, string>();
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error: e } = await sb.from('submissions').select('id,status').in('id', ids.slice(i, i + 100));
+    if (e) return 0; // not sure what is what: remove nothing
+    for (const r of data ?? []) status.set(r.id as string, r.status as string);
+  }
+  const old = Date.now() - minAgeMs;
+  const doomed: string[] = [];
+  for (const id of ids) {
+    const s = status.get(id);
+    if (s === 'pending') continue;
+    const { data: files } = await bucket.list(`pending/${id}`, { limit: 20 });
+    for (const f of files ?? []) {
+      const made = Date.parse(f.created_at ?? '');
+      // Reviewed: always remove. No suggestion at all: only once it is clearly abandoned.
+      if (s || (made && made < old)) doomed.push(`pending/${id}/${f.name}`);
+    }
+  }
+  if (doomed.length) await bucket.remove(doomed);
+  return doomed.length;
+}
+
 /** Temporary links to a suggestion's private photos (1 hour). */
 export async function submissionPhotoUrls(paths: string[]): Promise<Record<string, string>> {
   if (!paths.length) return {};

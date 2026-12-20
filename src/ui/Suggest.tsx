@@ -130,7 +130,15 @@ export function Suggest({ venues, districts }: { venues: ListedVenue[]; district
       );
       setDone(true);
     } catch (e) {
-      setError(t('suggestFailed', { msg: e instanceof Error ? e.message : String(e) }));
+      const msg = e instanceof Error ? e.message : String(e);
+      // The server's spam limits, in the visitor's language.
+      setError(
+        /from you right now/.test(msg)
+          ? t('limitYou')
+          : /waiting for review|right now/.test(msg)
+            ? t('limitAll')
+            : t('suggestFailed', { msg }),
+      );
     } finally {
       setBusy(undefined);
     }

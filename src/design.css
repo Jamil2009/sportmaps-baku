@@ -768,3 +768,22 @@ small.price-stale {
     min-width: 40px;
   }
 }
+
+/* Field edges you can see (WCAG 1.4.11: at least 3:1 against the background). */
+:root {
+  --field: #7d8c85;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --field: #5f6f68;
+  }
+}
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+select:not([data-plain]),
+textarea:not([data-plain]) {
+  border-color: var(--field);
+}
+.search,
+.near-form input {
+  border: 1px solid var(--field);
+}

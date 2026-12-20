@@ -156,6 +156,83 @@ grant insert, update, delete on public.venues to authenticated;
 revoke all on function public.is_moderator() from public;
 grant execute on function public.is_moderator() to anon, authenticated;
 
+-- ── Anti-spam, per sender (added 2026-12-21; safe to run again) ────────────────────────────────
+-- Limits count per sender, so one person can't block the form for everyone. The sender is a
+-- salted SHA-256 of the visitor's IP address (from Cloudflare's cf-connecting-ip header, which
+-- the visitor can't forge); the IP itself is never stored, and the hash is wiped once the
+-- suggestion is reviewed.
+alter table public.submissions add column if not exists sender text;
+create index if not exists submissions_sender_idx on public.submissions (sender, created_at);
+
+do $
+begin
+  if not exists (select 1 from vault.secrets where name = 'sender_salt') then
+    perform vault.create_secret(encode(extensions.gen_random_bytes(24), 'hex'), 'sender_salt');
+  end if;
+end $;
+
+create or replace function public.limit_suggestions() returns trigger
+language plpgsql security definer set search_path = public as $
+declare
+  headers json := coalesce(nullif(current_setting('request.headers', true), ''), '{}')::json;
+  ip text := coalesce(nullif(headers ->> 'cf-connecting-ip', ''), nullif(split_part(coalesce(headers ->> 'sb-forwarded-for', ''), ',', 1), ''), '');
+  salt text;
+begin
+  new.sender := null;
+  if ip <> '' then
+    select decrypted_secret into salt from vault.decrypted_secrets where name = 'sender_salt';
+    new.sender := encode(extensions.digest(ip || coalesce(salt, ''), 'sha256'), 'hex');
+    if (select count(*) from public.submissions where sender = new.sender and created_at > now() - interval '10 minutes') >= 3 then
+      raise exception 'too many suggestions from you right now, please try again in a few minutes';
+    end if;
+    if (select count(*) from public.submissions where sender = new.sender and status = 'pending') >= 15 then
+      raise exception 'many of your suggestions are still waiting for review, please wait until they are checked';
+    end if;
+  end if;
+  -- Safety nets for everyone together (generous, so one sender can't reach them alone).
+  if (select count(*) from public.submissions where status = 'pending') >= 300 then
+    raise exception 'too many suggestions are waiting for review, please try later';
+  end if;
+  if (select count(*) from public.submissions where created_at > now() - interval '1 minute') >= 30 then
+    raise exception 'too many suggestions right now, please try again in a minute';
+  end if;
+  return new;
+end $;
+
+create or replace function public.forget_sender() returns trigger
+language plpgsql as $
+begin
+  if new.status <> 'pending' then
+    new.sender := null;
+  end if;
+  return new;
+end $;
+
+drop trigger if exists submissions_forget_sender on public.submissions;
+create trigger submissions_forget_sender before update on public.submissions
+for each row execute function public.forget_sender();
+
+-- Photo uploads: only pending/<uuid>/<1..8>.jpg, at most 8 files per suggestion and 3000 files
+-- waiting in total, so nobody can fill the storage.
+create or replace function public.pending_upload_ok(object_name text) returns boolean
+language sql stable security definer set search_path = public as $
+  select object_name ~ '^pending/[0-9a-f-]{36}/[1-8]\.jpg (replace it, then run) ───────────────────────────────────────
+-- Use the same e-mail as the user you create in Authentication → Users.
+insert into public.moderators (email) values ('REPLACE-WITH-YOUR-EMAIL@example.com')
+on conflict do nothing;
+
+    and (select count(*) from storage.objects o
+         where o.bucket_id = 'submissions'
+           and o.name like 'pending/' || split_part(object_name, '/', 2) || '/%') < 8
+    and (select count(*) from storage.objects o where o.bucket_id = 'submissions') < 3000;
+$;
+revoke all on function public.pending_upload_ok(text) from public;
+grant execute on function public.pending_upload_ok(text) to anon, authenticated;
+
+drop policy if exists "anyone uploads suggestion photos" on storage.objects;
+create policy "anyone uploads suggestion photos" on storage.objects for insert to anon, authenticated
+with check (bucket_id = 'submissions' and public.pending_upload_ok(name));
+
 -- ── YOUR e-mail as the moderator (replace it, then run) ───────────────────────────────────────
 -- Use the same e-mail as the user you create in Authentication → Users.
 insert into public.moderators (email) values ('REPLACE-WITH-YOUR-EMAIL@example.com')
