@@ -7,10 +7,7 @@ import { BAKU_CENTER } from '../core/geo';
 import type { ListedVenue } from '../core/types';
 import { useLang } from '../i18n';
 
-export const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-export const tileAttribution = (credit: string) =>
-  `<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">${credit}</a>`;
-
+import { addBasemap, type Basemap } from './basemap';
 
 function venueIcon(v: ListedVenue, selected: boolean): L.DivIcon {
   const sport = SPORT_BY_ID[v.sports[0] ?? 'other'];
@@ -24,6 +21,9 @@ function venueIcon(v: ListedVenue, selected: boolean): L.DivIcon {
     ? L.divIcon({ className: 'pin-wrap', html, iconSize: [26, 26], iconAnchor: [13, 13] })
     : L.divIcon({ className: 'pin-wrap', html, iconSize: [38, 46], iconAnchor: [19, 44] });
 }
+
+/** "Reduce motion" is on: jump instead of flying across the city. */
+const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 interface Props {
   venues: ListedVenue[];
@@ -39,14 +39,20 @@ export function MapView({ venues, selectedId, userPos, radiusKm = 0, onSelect }:
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
   const userLayer = useRef<L.LayerGroup | null>(null);
-  const tiles = useRef<L.TileLayer | null>(null);
+  const basemap = useRef<Basemap | null>(null);
+  // Markers on the map, by a key that changes when their look changes; reused between redraws.
+  const markers = useRef(new Map<string, L.Marker>());
   const selectedRef = useRef(selectedId);
   selectedRef.current = selectedId;
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
 
+  // Bumped with every new cluster index: clusters from an older one are never reused.
+  const generation = useRef(0);
   const index = useMemo(() => {
-    const sc = new Supercluster<{ i: number }>({ radius: 48, maxZoom: 15 });
+    generation.current += 1;
+    // A wider radius keeps the city view readable: fewer, larger clusters instead of dozens of dots.
+    const sc = new Supercluster<{ i: number }>({ radius: 80, maxZoom: 15 });
     sc.load(
       venues.map((v, i) => ({
         type: 'Feature' as const,
@@ -60,64 +66,83 @@ export function MapView({ venues, selectedId, userPos, radiusKm = 0, onSelect }:
   // Create the map once.
   useEffect(() => {
     if (!el.current || map.current) return;
-    const m = L.map(el.current, { zoomControl: false, attributionControl: true }).setView(BAKU_CENTER, 12);
+    const m = L.map(el.current, { zoomControl: false, attributionControl: true, maxZoom: 19 }).setView(BAKU_CENTER, 12);
     L.control.zoom({ position: 'bottomright' }).addTo(m);
-    tiles.current = L.tileLayer(TILE_URL, { maxZoom: 19, attribution: tileAttribution(t('osmCredit')) }).addTo(m);
-    m.attributionControl.setPrefix(false);
+    basemap.current = addBasemap(m, lang, t('osmCredit'));
     layer.current = L.layerGroup().addTo(m);
     userLayer.current = L.layerGroup().addTo(m);
     map.current = m;
     return () => {
       m.remove();
       map.current = null;
+      markers.current.clear();
     };
   }, []);
 
-  // The "© OpenStreetMap contributors" credit follows the interface language.
+  // Map labels and the "© OpenStreetMap contributors" credit follow the interface language.
   useEffect(() => {
-    const m = map.current;
-    const tl = tiles.current;
-    if (!m || !tl) return;
-    const text = tileAttribution(t('osmCredit'));
-    const old = tl.getAttribution?.();
-    if (old === text) return;
-    if (old) m.attributionControl.removeAttribution(old);
-    tl.options.attribution = text;
-    m.attributionControl.addAttribution(text);
+    basemap.current?.setLang(lang, t('osmCredit'));
   }, [lang, t]);
 
-  // Draw clusters and pins for the visible part of the map.
+  // A new language changes the pins' titles: start the markers afresh. (A new set of venues does
+  // not: pins that stay are reused, the rest are removed in draw.)
+  useEffect(() => {
+    layer.current?.clearLayers();
+    markers.current.clear();
+  }, [lang]);
+
+  // Draw clusters and pins for the visible part of the map. Markers that are already there stay
+  // (no flicker, much less work while panning); only the ones that appear or change are made.
   useEffect(() => {
     const m = map.current;
     if (!m) return;
     const draw = () => {
-      const b = m.getBounds();
+      const b = m.getBounds().pad(0.25);
       const zoom = Math.round(m.getZoom());
       const clusters = index.getClusters([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], zoom);
       const group = layer.current!;
-      group.clearLayers();
+      const keep = new Set<string>();
       for (const c of clusters) {
         const [lng, lat] = c.geometry.coordinates as [number, number];
         const props = c.properties as { cluster?: boolean; cluster_id?: number; point_count?: number; i?: number };
         if (props.cluster) {
           const n = props.point_count ?? 0;
-          const size = n < 10 ? 34 : n < 50 ? 40 : 48;
-          L.marker([lat, lng], {
-            icon: L.divIcon({ className: 'pin-wrap', html: `<div class="cluster">${n}</div>`, iconSize: [size, size] }),
+          const key = `c${generation.current}:${props.cluster_id}:${n}`;
+          keep.add(key);
+          if (markers.current.has(key)) continue;
+          const size = n < 10 ? 36 : n < 50 ? 44 : n < 150 ? 52 : 60;
+          const tier = n < 10 ? 's' : n < 50 ? 'm' : 'l';
+          const marker = L.marker([lat, lng], {
+            icon: L.divIcon({ className: 'pin-wrap', html: `<div class="cluster cluster--${tier}">${n}</div>`, iconSize: [size, size] }),
             keyboard: false,
           })
-            .on('click', () => m.flyTo([lat, lng], Math.min(index.getClusterExpansionZoom(props.cluster_id!), 17)))
+            .on('click', () => {
+              const z = Math.min(index.getClusterExpansionZoom(props.cluster_id!), 17);
+              if (calm()) m.setView([lat, lng], z);
+              else m.flyTo([lat, lng], z, { duration: 0.5 });
+            })
             .addTo(group);
+          markers.current.set(key, marker);
         } else {
           const v = venues[props.i!]!;
-          L.marker([lat, lng], {
-            icon: venueIcon(v, v.id === selectedId),
+          const selected = v.id === selectedId;
+          const key = `v${v.id}|${v.status}|${v.verifiedAt ? 1 : 0}|${v.sports[0] ?? ''}|${selected ? 1 : 0}`;
+          keep.add(key);
+          if (markers.current.has(key)) continue;
+          const marker = L.marker([lat, lng], {
+            icon: venueIcon(v, selected),
             title: v.name || SPORT_BY_ID[v.sports[0] ?? 'other'].names[lang],
-            zIndexOffset: v.id === selectedId ? 1000 : v.verifiedAt ? 500 : 0,
+            zIndexOffset: selected ? 1000 : v.verifiedAt ? 500 : 0,
           })
             .on('click', () => onSelectRef.current(v.id))
             .addTo(group);
+          markers.current.set(key, marker);
         }
+      }
+      for (const [key, marker] of markers.current) {
+        if (keep.has(key)) continue;
+        group.removeLayer(marker);
+        markers.current.delete(key);
       }
     };
     draw();
@@ -139,9 +164,11 @@ export function MapView({ venues, selectedId, userPos, radiusKm = 0, onSelect }:
     if (phone) {
       const shift = m.getSize().y * 0.36;
       const centre = m.unproject(m.project([v.lat, v.lng], zoom).add([0, shift]), zoom);
-      m.flyTo(centre, zoom, { duration: 0.6 });
+      if (calm()) m.setView(centre, zoom);
+      else m.flyTo(centre, zoom, { duration: 0.6 });
     } else if (!m.getBounds().pad(-0.15).contains([v.lat, v.lng]) || m.getZoom() < 14) {
-      m.flyTo([v.lat, v.lng], zoom, { duration: 0.6 });
+      if (calm()) m.setView([v.lat, v.lng], zoom);
+      else m.flyTo([v.lat, v.lng], zoom, { duration: 0.6 });
     }
   }, [selectedId, loaded]); // eslint-disable-line
 
@@ -160,8 +187,15 @@ export function MapView({ venues, selectedId, userPos, radiusKm = 0, onSelect }:
         interactive: false,
       }).addTo(g);
       // An open venue keeps the map: the user came for that place, not for their own position.
-      if (!selectedRef.current) m.flyToBounds(circle.getBounds(), { duration: 0.6, padding: [20, 20] });
-    } else if (!selectedRef.current) m.flyTo([userPos.lat, userPos.lng], Math.max(m.getZoom(), 14), { duration: 0.6 });
+      if (!selectedRef.current)
+        calm()
+          ? m.fitBounds(circle.getBounds(), { padding: [20, 20] })
+          : m.flyToBounds(circle.getBounds(), { duration: 0.6, padding: [20, 20] });
+    } else if (!selectedRef.current) {
+      const z = Math.max(m.getZoom(), 14);
+      if (calm()) m.setView([userPos.lat, userPos.lng], z);
+      else m.flyTo([userPos.lat, userPos.lng], z, { duration: 0.6 });
+    }
     // Addresses come from OpenStreetMap, which anyone can edit: show them as text, never HTML.
     const label = document.createElement('span');
     label.textContent = userPos.label ?? t('myLocation');
@@ -170,5 +204,5 @@ export function MapView({ venues, selectedId, userPos, radiusKm = 0, onSelect }:
       .addTo(g);
   }, [userPos, radiusKm]);
 
-  return <div ref={el} className="map" role="application" aria-label={t('map')} />;
+  return <div ref={el} className="map" role="region" aria-label={t('map')} />;
 }

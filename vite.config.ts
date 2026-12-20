@@ -9,16 +9,17 @@ import { defineConfig } from 'vitest/config';
 
 /**
  * Content-Security-Policy for the built site (GitHub Pages can't send headers, so it goes in a
- * meta tag). Map tiles come from openstreetmap.org, street addresses from OSM's Nominatim; all
- * code comes from this origin. Not applied in development, where Vite injects inline scripts.
+ * meta tag). The map (style, vector tiles, fonts, icons) comes from OpenFreeMap, street addresses
+ * from OSM's Nominatim; all code comes from this origin. MapLibre draws in a web worker
+ * (same-origin file) and turns map icons into blob: images. Not applied in development, where Vite injects inline scripts.
  */
 const CSP = [
   "default-src 'self'",
   "script-src 'self'",
   // Supabase (suggestions, moderation, online venues) when it is configured.
-  "connect-src 'self' https://nominatim.openstreetmap.org https://*.supabase.co",
-  "img-src 'self' data: blob: https://tile.openstreetmap.org https://*.supabase.co",
-  "worker-src 'self'",
+  "connect-src 'self' https://tiles.openfreemap.org https://nominatim.openstreetmap.org https://*.supabase.co",
+  "img-src 'self' data: blob: https://tiles.openfreemap.org https://*.supabase.co",
+  "worker-src 'self' blob:",
   "style-src 'self' 'unsafe-inline'",
   "object-src 'none'",
   "base-uri 'none'",

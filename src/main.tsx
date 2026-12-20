@@ -1,8 +1,12 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { preloadBasemap } from './ui/basemap';
 import './styles.css';
 import './design.css';
+
+// The map library and style download while the venue data loads, not after it.
+void preloadBasemap().catch(() => {});
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -18,6 +22,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
       .then(() => navigator.serviceWorker.ready)
       // Load the photo-metadata reader too, so adding a place with a photo also works offline.
       .then(async (registration) => {
+        // Later and only when the phone is idle: not competing with the map on a weak connection.
+        await new Promise((r) => setTimeout(r, 5000));
         await import('exifr').catch(() => {});
         // Files this first visit loaded before the worker existed: hand them over, so the app
         // opens offline after a single visit (important on site, with weak mobile internet).

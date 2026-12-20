@@ -225,7 +225,11 @@ function ReviewCard({
         {sub.photos.map((p) => (
           <label key={p} className={`review-photo ${keep.includes(p) ? 'on' : ''}`}>
             {urls[p] ? <img src={urls[p]} alt="" loading="lazy" /> : <div className="photo-skeleton" />}
-            <input type="checkbox" checked={keep.includes(p)} onChange={() => setKeep(keep.includes(p) ? keep.filter((x) => x !== p) : [...keep, p])} />
+            <input
+              type="checkbox"
+              aria-label={`${t('photos')} ${sub.photos.indexOf(p) + 1}`}
+              checked={keep.includes(p)}
+              onChange={() => setKeep(keep.includes(p) ? keep.filter((x) => x !== p) : [...keep, p])} />
           </label>
         ))}
       </div>

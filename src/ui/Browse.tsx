@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { DISTRICT_BY_ID, DISTRICTS, KINDS, SPORT_BY_ID, SPORTS } from '../core/catalog';
 import { displayName } from '../core/data';
 import { distance } from '../core/geo';
-import { matches } from '../core/search';
+import { matchesWords, queryWords } from '../core/search';
 import type { DistrictId, ListedVenue, SportId, VenueKind } from '../core/types';
 import { useLang } from '../i18n';
 import { formatDistance, OpenBadge, Photo, StatusBadge } from './bits';
@@ -33,6 +33,7 @@ export const EMPTY_FILTERS: Filters = { q: '', sports: [], district: '', kind: '
 
 export function applyFilters(venues: ListedVenue[], f: Filters, near?: { lat: number; lng: number }): ListedVenue[] {
   const now = new Date();
+  const words = queryWords(f.q);
   return venues.filter(
     (v) =>
       (!f.sports.length || v.sports.some((s) => f.sports.includes(s))) &&
@@ -45,7 +46,7 @@ export function applyFilters(venues: ListedVenue[], f: Filters, near?: { lat: nu
       (!f.openNow || openStatus(v.hours, now)?.open === true) &&
       (!f.favorites || isFavorite(v.id)) &&
       (f.osm || v.status !== 'osm' || !!v.verifiedAt) &&
-      (!f.q.trim() || matches(v.haystack, f.q)) &&
+      (!words.length || matchesWords(v.haystack, words)) &&
       (!f.radius || !near || distance(near.lat, near.lng, v.lat, v.lng) <= f.radius * 1000),
   );
 }
@@ -167,6 +168,8 @@ export function FilterBar({ filters, setFilters }: { filters: Filters; setFilter
 
 const PAGE = 60;
 
+const COLLATOR = new Intl.Collator('az');
+
 export function VenueList({
   venues,
   userPos,
@@ -178,13 +181,18 @@ export function VenueList({
 }) {
   const { t, lang } = useLang();
   const [limit, setLimit] = useState(PAGE);
-  const rows = venues.map((v) => ({ v, d: userPos ? distance(userPos.lat, userPos.lng, v.lat, v.lng) : undefined }));
-  rows.sort((a, b) => {
-    if (a.d !== undefined && b.d !== undefined) return a.d - b.d;
-    // Yours first (checked, with photos), then named imported places, then unnamed ones.
-    const rank = (v: ListedVenue) => (v.verifiedAt ? 0 : v.status !== 'osm' ? 1 : v.name ? 2 : 3);
-    return rank(a.v) - rank(b.v) || a.v.name.localeCompare(b.v.name, 'az');
-  });
+  const rows = useMemo(() => {
+    const r = venues.map((v) => ({ v, d: userPos ? distance(userPos.lat, userPos.lng, v.lat, v.lng) : undefined }));
+    // Checked places first, then the ones with photos, then other added places, then named
+    // imported ones, then unnamed ones. Names sort without leading quotes ("Ağa" → Ağa).
+    const rank = (v: ListedVenue) =>
+      v.verifiedAt ? 0 : v.status !== 'osm' ? (v.photos.length ? 1 : 2) : v.name ? 3 : 4;
+    const keys = new Map(venues.map((v) => [v.id, v.name.replace(/^[^\p{L}\p{N}]+/u, '')]));
+    return r.sort((a, b) => {
+      if (a.d !== undefined && b.d !== undefined) return a.d - b.d;
+      return rank(a.v) - rank(b.v) || COLLATOR.compare(keys.get(a.v.id)!, keys.get(b.v.id)!);
+    });
+  }, [venues, userPos]);
   return (
     <div className="list">
       <div className="list-count">{t('venuesCount', { n: venues.length })}</div>

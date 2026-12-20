@@ -40,12 +40,12 @@
     --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
     --shadow: 0 10px 30px rgb(0 0 0 / 0.5);
   }
-  /* Dark map: invert the light OpenStreetMap tiles. Pins and clusters are not touched. */
-  .leaflet-tile-pane {
-    filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9) saturate(0.6);
-  }
+  /* Dark map: real dark tiles (basemap.ts), no filters — filters are slow on phones. */
   .leaflet-container {
-    background: #1b2320;
+    background: #262626;
+  }
+  .cluster {
+    border-color: rgb(20 29 26 / 0.95);
   }
   .leaflet-control-attribution,
   .leaflet-bar a {
@@ -283,8 +283,29 @@ textarea:focus {
 }
 .cluster {
   background: radial-gradient(circle at 30% 30%, var(--green-2), var(--green));
-  border: 3px solid rgb(255 255 255 / 0.9);
+  border: 3px solid rgb(255 255 255 / 0.95);
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  transition: transform 0.15s var(--ease);
+}
+/* Bigger groups: a halo, so the busy parts of the city stand out at a glance. */
+.cluster--m {
+  font-size: 15px;
+  box-shadow: 0 0 0 6px rgb(31 168 115 / 0.22), 0 3px 10px rgb(0 0 0 / 0.25);
+}
+.cluster--l {
+  font-size: 16px;
+  background: radial-gradient(circle at 30% 30%, #1fa873, #0b6e4f);
+  box-shadow: 0 0 0 8px rgb(11 110 79 / 0.22), 0 4px 12px rgb(0 0 0 / 0.3);
+}
+@media (hover: hover) {
+  .cluster:hover {
+    transform: scale(1.08);
+  }
+}
+.leaflet-container {
+  background: #f2efe9;
+  font-family: inherit;
 }
 
 /* Floating buttons */
@@ -648,4 +669,102 @@ small.price-stale {
 .count--alert,
 .tab-count.tab-count--alert {
   background: #dc2626;
+}
+
+/* Map credit: small and on one line, so it never covers the map (full text on hover/tap). */
+.leaflet-control-attribution {
+  font-size: 10px;
+  line-height: 1.5;
+  padding: 1px 6px !important;
+  border-radius: 6px 0 0 0;
+}
+
+@media (max-width: 800px) {
+  /* Map view on a phone: "near me" becomes a round button beside the address field, giving the
+     map back a whole row. The list view keeps the big button. */
+  .browse:not(.browse--list) .near:not(.near--set) {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .browse:not(.browse--list) .near-btn {
+    width: 46px;
+    flex: none;
+    padding: 0;
+    border-radius: 12px;
+  }
+  .browse:not(.browse--list) .near-btn-text {
+    display: none;
+  }
+  .browse:not(.browse--list) .near-form {
+    flex: 1;
+    min-width: 0;
+  }
+  .browse:not(.browse--list) .near-results {
+    flex-basis: 100%;
+  }
+  .leaflet-control-attribution {
+    max-width: calc(100vw - 16px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 0.85;
+  }
+}
+
+/* ── Contrast and touch fixes (accessibility review, 2026-12-20) ─────────────────────────────── */
+/* Keyboard focus: the brand green reads on light and dark (the old light blue was 2.5:1). */
+:focus-visible {
+  outline-color: var(--green);
+}
+.detail-title:focus:not(:focus-visible) {
+  outline: none;
+}
+/* Count badges: white on dark amber is 5:1 (on #f59e0b it was 2.2:1). */
+.count,
+.tab-count {
+  background: #b45309;
+}
+.fav-star {
+  color: #b45309;
+}
+/* Clusters: darker greens so the white numbers read (light theme). */
+.cluster {
+  background: radial-gradient(circle at 30% 30%, #138a60, #0b6e4f);
+}
+.cluster--l {
+  background: radial-gradient(circle at 30% 30%, #0f7a55, #085a40);
+}
+@media (prefers-color-scheme: dark) {
+  /* These come after the general rules above, so they really apply in the dark theme. */
+  .leaflet-container {
+    background: #262626;
+  }
+  .cluster {
+    border-color: rgb(20 29 26 / 0.95);
+  }
+  /* The dark theme's bright green needs dark text (white on it was 2.4:1). */
+  .btn--primary,
+  .fab,
+  .action--primary,
+  .days button.on,
+  .tabbar .tab-add span {
+    color: #06140e;
+  }
+  .fav-star {
+    color: #f5b544;
+  }
+}
+@media (max-width: 800px) {
+  /* Finger-sized targets on phones. */
+  .chip {
+    min-height: 38px;
+    padding: 7px 13px;
+  }
+  .btn--link {
+    padding: 10px 8px;
+  }
+  .btn--small {
+    min-height: 40px;
+    min-width: 40px;
+  }
 }

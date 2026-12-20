@@ -33,19 +33,44 @@ export const isRemotePhoto = (id: string) => id.startsWith('r_');
 export const remotePhotoUrl = (id: string, thumb: boolean) =>
   `${URL_}/storage/v1/object/public/photos/${id}${thumb ? '_t' : ''}.jpg`;
 
-/** Venues published online; plain fetch, no library needed. */
+const ONLINE_CACHE = 'sportmaps.onlineVenues';
+const PAGE_ROWS = 1000;
+
+/**
+ * Venues published online; plain fetch, no library needed. Read page by page (the server sends
+ * at most 1000 rows at a time). The last good answer is kept on the device, so these places stay
+ * visible offline or while Supabase is unreachable.
+ */
 export async function fetchOnlineVenues(): Promise<Venue[]> {
   if (!onlineEnabled) return [];
   try {
-    const res = await fetch(`${URL_}/rest/v1/venues?select=data`, {
-      // Only the apikey header: it works for both the legacy anon JWT and the newer
-      // sb_publishable_… key, which is not a JWT and must not be sent as a Bearer token.
-      headers: { apikey: KEY },
-    });
-    if (!res.ok) return [];
-    return cleanVenues(((await res.json()) as { data: unknown }[]).map((r) => r.data));
+    const rows: unknown[] = [];
+    // A slow or sleeping server must not hold up the whole site: after 4 s use the saved copy.
+    const signal = AbortSignal.timeout?.(4000);
+    for (let from = 0; ; from += PAGE_ROWS) {
+      const res = await fetch(`${URL_}/rest/v1/venues?select=data&order=id&limit=${PAGE_ROWS}&offset=${from}`, {
+        // Only the apikey header: it works for both the legacy anon JWT and the newer
+        // sb_publishable_… key, which is not a JWT and must not be sent as a Bearer token.
+        headers: { apikey: KEY },
+        ...(signal ? { signal } : {}),
+      });
+      if (!res.ok) throw new Error(`venues ${res.status}`);
+      const page = (await res.json()) as { data: unknown }[];
+      rows.push(...page.map((r) => r.data));
+      if (page.length < PAGE_ROWS) break;
+    }
+    try {
+      localStorage.setItem(ONLINE_CACHE, JSON.stringify(rows));
+    } catch {
+      // storage full or blocked: just no offline copy
+    }
+    return cleanVenues(rows);
   } catch {
-    return [];
+    try {
+      return cleanVenues(JSON.parse(localStorage.getItem(ONLINE_CACHE) ?? '[]') as unknown[]);
+    } catch {
+      return [];
+    }
   }
 }
 
@@ -137,6 +162,9 @@ export async function submissionPhotoUrls(paths: string[]): Promise<Record<strin
   return out;
 }
 
+/** Shown when a suggestion was already approved/rejected, or the moderator login expired. */
+export const ALREADY_REVIEWED = 'This suggestion was already reviewed, or your login expired. Reload the page.';
+
 const newRemoteId = () => 'r_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 /** Puts a photo (full + thumbnail) into the public bucket; returns its r_ id. */
@@ -160,6 +188,10 @@ async function saveVenue(sb: SupabaseClient, v: Venue): Promise<void> {
 /** Approve: chosen photos go public, the (edited) venue is published, the suggestion is closed. */
 export async function approveSubmission(sub: Submission, venue: Venue, keepPhotos: string[]): Promise<string> {
   const sb = await client();
+  // Already handled (on another device, or a second tap)? Then don't publish it twice.
+  const { data: still, error: checkError } = await sb.from('submissions').select('status').eq('id', sub.id).maybeSingle();
+  if (checkError) throw new Error(checkError.message);
+  if (!still || still.status !== 'pending') throw new Error(ALREADY_REVIEWED);
   const ids: string[] = [];
   for (const path of keepPhotos) {
     const { data, error } = await sb.storage.from('submissions').download(path);
@@ -167,22 +199,29 @@ export async function approveSubmission(sub: Submission, venue: Venue, keepPhoto
     ids.push(await uploadPublicPhoto(sb, data));
   }
   await saveVenue(sb, { ...venue, photos: ids });
-  const { error } = await sb
+  const { data, error } = await sb
     .from('submissions')
     .update({ status: 'approved', reviewed_at: new Date().toISOString(), venue_id: venue.id })
-    .eq('id', sub.id);
+    .eq('id', sub.id)
+    .eq('status', 'pending')
+    .select('id');
   if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error(ALREADY_REVIEWED);
   await sb.storage.from('submissions').remove(sub.photos);
   return venue.id;
 }
 
 export async function rejectSubmission(sub: Submission, reason: string): Promise<void> {
   const sb = await client();
-  const { error } = await sb
+  const { data, error } = await sb
     .from('submissions')
     .update({ status: 'rejected', reviewed_at: new Date().toISOString(), reject_reason: reason.slice(0, 300) || null })
-    .eq('id', sub.id);
+    .eq('id', sub.id)
+    .eq('status', 'pending')
+    .select('id');
   if (error) throw new Error(error.message);
+  // Nothing changed (already reviewed, or the login ran out): keep the photos.
+  if (!data?.length) throw new Error(ALREADY_REVIEWED);
   await sb.storage.from('submissions').remove(sub.photos);
 }
 
@@ -195,6 +234,10 @@ export async function publishDraftsOnline(): Promise<number> {
   const drafts = await localVenues();
   let n = 0;
   for (const d of drafts) {
+    // A newer copy online (edited from another device) wins: this draft stays on the phone.
+    const { data: online } = await sb.from('venues').select('data').eq('id', d.id).maybeSingle();
+    const onlineUpdated = (online?.data as { updatedAt?: unknown } | undefined)?.updatedAt;
+    if (typeof onlineUpdated === 'string' && onlineUpdated > d.updatedAt) continue;
     const photos: string[] = [];
     for (const id of d.photos) {
       const local = await getPhoto(id);

@@ -2,7 +2,7 @@ import L from 'leaflet';
 import { useEffect, useRef, useState } from 'react';
 import { BAKU_CENTER, inBaku } from '../core/geo';
 import { useLang } from '../i18n';
-import { TILE_URL, tileAttribution } from './MapView';
+import { addBasemap, type Basemap } from './basemap';
 
 export type LatLng = { lat: number; lng: number };
 
@@ -16,10 +16,11 @@ interface Props {
 const pinIcon = L.divIcon({ className: 'pin-wrap', html: '<div class="drop-pin"></div>', iconSize: [30, 42], iconAnchor: [15, 42] });
 
 export function LocationPicker({ value, onChange, photoGps, autoLocate }: Props) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const marker = useRef<L.Marker | null>(null);
+  const basemap = useRef<Basemap | null>(null);
   const change = useRef(onChange);
   change.current = onChange;
   const [status, setStatus] = useState<'idle' | 'locating' | 'denied'>('idle');
@@ -27,18 +28,22 @@ export function LocationPicker({ value, onChange, photoGps, autoLocate }: Props)
 
   useEffect(() => {
     if (!el.current || map.current) return;
-    const m = L.map(el.current, { zoomControl: true }).setView(value ? [value.lat, value.lng] : BAKU_CENTER, value ? 17 : 12);
-    L.tileLayer(TILE_URL, { maxZoom: 19, attribution: tileAttribution(t('osmCredit')) }).addTo(m);
-    m.attributionControl.setPrefix(false);
+    const m = L.map(el.current, { zoomControl: true, maxZoom: 19 }).setView(value ? [value.lat, value.lng] : BAKU_CENTER, value ? 17 : 12);
+    basemap.current = addBasemap(m, lang, t('osmCredit'));
     m.on('click', (e: L.LeafletMouseEvent) => change.current({ lat: e.latlng.lat, lng: e.latlng.lng }));
     map.current = m;
     return () => {
       m.remove();
       map.current = null;
       marker.current = null;
+      basemap.current = null;
     };
     // The map is created once; later value changes move the marker below.
   }, []); // eslint-disable-line
+
+  useEffect(() => {
+    basemap.current?.setLang(lang, t('osmCredit'));
+  }, [lang, t]);
 
   useEffect(() => {
     const m = map.current;

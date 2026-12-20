@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { loadDataSet, mergeCoaches, mergeVenues, type DataSet } from './core/data';
 import { localCoaches, localVenues, persistStorage, saveLocalCoach, saveLocalVenue } from './core/store';
 import { cleanCoaches, cleanVenues } from './core/validate';
@@ -7,19 +7,38 @@ import { initialLang, LANGS, LangContext, makeT } from './i18n';
 import { go, goBack, replaceRoute, shareOrCopy, useRoute } from './router';
 import { useToast } from './ui/bits';
 import { applyFilters, EMPTY_FILTERS, FilterBar, VenueList, type Filters } from './ui/Browse';
-import { CoachForm, CoachList, CoachPage } from './ui/Coaches';
-import { DataPage } from './ui/DataPage';
-import { AboutPage, CheckList } from './ui/Pages';
-import { BatchImport } from './ui/BatchImport';
-import { Moderate } from './ui/Moderate';
-import { Suggest } from './ui/Suggest';
 import { countPending, currentModerator, hasStoredLogin, onlineEnabled } from './core/online';
 import { MapView } from './ui/MapView';
 import { locate, NearBar, type Near } from './ui/NearBar';
 import { VenueDetail } from './ui/VenueDetail';
-import { VenueForm } from './ui/VenueForm';
+
+// Pages most visits never open load on demand, so the map appears sooner.
+const CoachForm = lazy(() => import('./ui/Coaches').then((m) => ({ default: m.CoachForm })));
+const CoachList = lazy(() => import('./ui/Coaches').then((m) => ({ default: m.CoachList })));
+const CoachPage = lazy(() => import('./ui/Coaches').then((m) => ({ default: m.CoachPage })));
+const DataPage = lazy(() => import('./ui/DataPage').then((m) => ({ default: m.DataPage })));
+const AboutPage = lazy(() => import('./ui/Pages').then((m) => ({ default: m.AboutPage })));
+const CheckList = lazy(() => import('./ui/Pages').then((m) => ({ default: m.CheckList })));
+const BatchImport = lazy(() => import('./ui/BatchImport').then((m) => ({ default: m.BatchImport })));
+const Moderate = lazy(() => import('./ui/Moderate').then((m) => ({ default: m.Moderate })));
+const Suggest = lazy(() => import('./ui/Suggest').then((m) => ({ default: m.Suggest })));
+const VenueForm = lazy(() => import('./ui/VenueForm').then((m) => ({ default: m.VenueForm })));
 
 const NEAR_KEY = 'sportmaps.near';
+
+/** True while the screen matches a media query (kept up to date on resize/rotation). */
+function useMedia(query: string): boolean {
+  const [on, setOn] = useState(() => window.matchMedia?.(query).matches ?? false);
+  useEffect(() => {
+    const q = window.matchMedia?.(query);
+    if (!q) return;
+    const update = () => setOn(q.matches);
+    update();
+    q.addEventListener('change', update);
+    return () => q.removeEventListener('change', update);
+  }, [query]);
+  return on;
+}
 
 function loadNear(): Near | undefined {
   try {
@@ -50,9 +69,18 @@ export function App() {
   const [near, setNearState] = useState<Near | undefined>(loadNear);
   const [listOpen, setListOpen] = useState(false);
   const [toast, showToast] = useToast();
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const reload = useCallback(async (withData: boolean) => {
-    if (withData) setData(await loadDataSet());
+    if (withData) {
+      try {
+        setData(await loadDataSet());
+        setLoadFailed(false);
+      } catch {
+        // No connection and nothing saved yet: say so instead of loading forever.
+        setLoadFailed(true);
+      }
+    }
     try {
       setDrafts(cleanVenues(await localVenues()));
       setCoachDrafts(cleanCoaches(await localCoaches()));
@@ -77,7 +105,10 @@ export function App() {
     window.addEventListener('sportmaps-favorites', on);
     return () => window.removeEventListener('sportmaps-favorites', on);
   }, []);
-  const visible = useMemo(() => applyFilters(venues, filters, near), [venues, filters, near, favTick]); // eslint-disable-line
+  // Typing in the search box stays instant: the list and map catch up a moment later.
+  const shownFilters = useDeferredValue(filters);
+  const visible = useMemo(() => applyFilters(venues, shownFilters, near), [venues, shownFilters, near, favTick]); // eslint-disable-line
+  const isPhone = useMedia('(max-width: 800px)');
   const selectedId = route.name === 'venue' ? route.id : undefined;
   const selected = venues.find((v) => v.id === selectedId);
 
@@ -144,20 +175,29 @@ export function App() {
   const [isModerator, setIsModerator] = useState(false);
   // Suggestions waiting for review, shown on the Data tab so the owner notices them.
   const [pending, setPending] = useState(0);
+  const [reviewTick, setReviewTick] = useState(0);
+  // Checked when the app opens, on the Data and moderation pages and after each review — not on
+  // every tap on a pin (that would be two network requests each time).
+  const modCheck = route.name === 'data' || route.name === 'moderate' ? route.name : 'other';
   useEffect(() => {
+    let cancelled = false;
     if (!hasStoredLogin()) {
       setIsModerator(false);
       setPending(0);
       return;
     }
-    void currentModerator().then(
-      async (m) => {
+    currentModerator()
+      .then(async (m) => {
+        const n = m ? await countPending() : 0;
+        if (cancelled) return;
         setIsModerator(!!m);
-        setPending(m ? await countPending() : 0);
-      },
-      () => {},
-    );
-  }, [route.name]);
+        setPending(n);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [modCheck, reviewTick]);
   const dataBadge = draftCount + pending;
   const addPath = onlineEnabled && !isModerator ? '/suggest' : '/add';
 
@@ -191,9 +231,19 @@ export function App() {
   );
 
   let page: React.ReactNode;
-  if (!data)
+  if (!data && loadFailed)
     page = (
-      <div className="loading" aria-busy="true" aria-label={t('loading')}>
+      <div className="empty" role="alert">
+        <div className="empty-icon">📡</div>
+        <p>{t('error', { msg: t('offline') })}</p>
+        <button className="btn btn--primary" onClick={() => void reload(true)}>
+          ↻ {t('retry')}
+        </button>
+      </div>
+    );
+  else if (!data)
+    page = (
+      <div className="loading" role="status" aria-busy="true" aria-label={t('loading')}>
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="skeleton-card">
             <div className="skeleton skeleton-photo" />
@@ -241,7 +291,16 @@ export function App() {
   else if (route.name === 'check') page = <CheckList venues={venues} near={near} onHide={(v) => void remove(v, false)} />;
   else if (route.name === 'suggest') page = <Suggest venues={venues} districts={data.districts} />;
   else if (route.name === 'moderate')
-    page = <Moderate venues={venues} drafts={drafts.length} onChanged={() => void reload(true)} />;
+    page = (
+      <Moderate
+        venues={venues}
+        drafts={drafts.length}
+        onChanged={() => {
+          void reload(true);
+          setReviewTick((n) => n + 1);
+        }}
+      />
+    );
   else if (route.name === 'batch') page = <BatchImport venues={venues} districts={data.districts} onDone={() => void reload(false)} />;
   else if (route.name === 'about') page = <AboutPage venues={venues} coaches={coaches} />;
   else if (route.name === 'coach') {
@@ -290,11 +349,8 @@ export function App() {
                 onError={showToast}
               />
               <FilterBar filters={filters} setFilters={setFilters} />
-              <VenueList
-                venues={visible}
-                userPos={near}
-                onSelect={openVenue}
-              />
+              {/* On a phone the list is a separate tab: don't build 60 hidden cards behind the map. */}
+              {(!isPhone || listOpen) && <VenueList venues={visible} userPos={near} onSelect={openVenue} />}
               <button className="fab fab--small map-toggle" onClick={() => setListOpen(false)}>
                 🗺 {t('map')}
               </button>
@@ -318,15 +374,16 @@ export function App() {
     <LangContext.Provider value={ctx}>
       <div className="app">
         {header}
-        {page}
+        <Suspense fallback={<div className="page muted" role="status">{t('loading')}</div>}>{page}</Suspense>
         {showTabs && (
           <nav className="tabbar" aria-label={t('appName')}>
-            <button className={browsing && !listOpen ? 'on' : ''} onClick={() => (browsing ? setListOpen(false) : go('/'))}>
+            <button className={browsing && !listOpen ? 'on' : ''} aria-current={browsing && !listOpen ? 'page' : undefined} onClick={() => (browsing ? setListOpen(false) : go('/'))}>
               <span aria-hidden="true">🗺</span>
               {t('map')}
             </button>
             <button
               className={browsing && listOpen ? 'on' : ''}
+              aria-current={browsing && listOpen ? 'page' : undefined}
               onClick={() => {
                 setListOpen(true);
                 if (!browsing) go('/');
@@ -338,11 +395,15 @@ export function App() {
             <button className="tab-add" onClick={() => go(addPath)} aria-label={t('add')}>
               <span aria-hidden="true">＋</span>
             </button>
-            <a className={route.name.startsWith('coach') ? 'on' : ''} href="#/coaches">
+            <a className={route.name.startsWith('coach') ? 'on' : ''} aria-current={route.name.startsWith('coach') ? 'page' : undefined} href="#/coaches">
               <span aria-hidden="true">👤</span>
               {t('coaches')}
             </a>
-            <a className={['data', 'check', 'batch'].includes(route.name) ? 'on' : ''} href="#/data">
+            <a
+              className={['data', 'check', 'batch', 'moderate'].includes(route.name) ? 'on' : ''}
+              aria-current={['data', 'check', 'batch', 'moderate'].includes(route.name) ? 'page' : undefined}
+              href="#/data"
+            >
               <span aria-hidden="true">🗂</span>
               {t('data')}
               {dataBadge > 0 && <i className={pending ? 'tab-count tab-count--alert' : 'tab-count'}>{dataBadge}</i>}

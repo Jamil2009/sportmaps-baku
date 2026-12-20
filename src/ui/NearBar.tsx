@@ -96,12 +96,14 @@ export function NearBar({ near, radius, metro, onNear, onRadius, onError }: Prop
       <button
         className="btn btn--primary near-btn"
         disabled={busy === 'gps'}
+        aria-label={t('findNear')}
         onClick={() => {
           setBusy('gps');
           locate(onNear, () => onError(t('geoDenied')), () => setBusy(undefined));
         }}
       >
-        📍 {busy === 'gps' ? t('locating') : t('findNear')}
+        <span aria-hidden="true">📍</span>
+        <span className="near-btn-text">{busy === 'gps' ? t('locating') : t('findNear')}</span>
       </button>
       <form
         className="near-form"

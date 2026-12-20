@@ -80,4 +80,4 @@ npm run build    # сборка в dist/
 npm run osm      # заново скачать данные OpenStreetMap
 ```
 
-React 19, TypeScript, Vite, Leaflet + supercluster, exifr, fflate. Карта: тайлы OpenStreetMap.
+React 19, TypeScript, Vite, Leaflet + supercluster, MapLibre GL (через @maplibre/maplibre-gl-leaflet), exifr, fflate. Карта: векторная подложка OpenFreeMap (данные OpenStreetMap), светлая и тёмная, подписи на языке интерфейса.

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { DISTRICT_BY_ID, FEATURES, KINDS, SPORT_BY_ID } from '../core/catalog';
 import { displayName } from '../core/data';
 import { nearestMetro } from '../core/geo';
@@ -31,6 +32,11 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
 
   const share = () => onShare(venueLink(v.id), name);
 
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    titleRef.current?.focus({ preventScroll: true });
+  }, [v.id]);
+
   // Photo viewer: Escape closes it and focus goes to its close button.
   const closeBtn = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -60,6 +66,7 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
         <button
           className={`btn btn--ghost fav-btn ${fav ? 'fav-btn--on' : ''}`}
           aria-pressed={fav}
+          aria-label={fav ? t('favorited') : t('favorite')}
           title={fav ? t('favorited') : t('favorite')}
           onClick={() => setFav(toggleFavorite(v.id))}
         >
@@ -90,7 +97,10 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
         </div>
       )}
 
-      <h2 className="detail-title">{name}</h2>
+      {/* Focus moves here when a place opens, so keyboard and screen-reader users land on it. */}
+      <h2 className="detail-title" tabIndex={-1} ref={titleRef}>
+        {name}
+      </h2>
       <div className="detail-sub">
         {kind}
         {v.district ? ` · ${DISTRICT_BY_ID[v.district].names[lang]}` : ''}
@@ -209,14 +219,17 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
         </button>
       </div>
 
-      {big && (
+      {big &&
+        createPortal(
         <div className="lightbox" role="dialog" aria-modal="true" aria-label={name} onClick={() => setBig(undefined)}>
           <Photo id={big} thumb={false} alt={name} />
           <button ref={closeBtn} className="btn lightbox-close" aria-label={t('close')} onClick={() => setBig(undefined)}>
             ✕
           </button>
-        </div>
-      )}
+        </div>,
+          // On top of everything (the phone sheet sits under the top bar otherwise).
+          document.body,
+        )}
     </article>
   );
 }

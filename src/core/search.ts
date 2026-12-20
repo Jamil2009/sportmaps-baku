@@ -41,6 +41,9 @@ export function fold(text: string): string {
 
 /** Every word of the query must appear somewhere in the (already folded) haystack. */
 export function matches(haystack: string, query: string): boolean {
-  const words = fold(query).split(' ').filter(Boolean);
-  return words.every((w) => haystack.includes(w));
+  return matchesWords(haystack, queryWords(query));
 }
+
+/** The query split into folded words: work this out once, then test many venues with it. */
+export const queryWords = (query: string) => fold(query).split(' ').filter(Boolean);
+export const matchesWords = (haystack: string, words: string[]) => words.every((w) => haystack.includes(w));
