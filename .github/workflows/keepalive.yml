@@ -1,0 +1,24 @@
+# A free Supabase project is paused after 7 days without activity, and then "Suggest a place"
+# stops working. One small read every two days keeps it awake. Uses only the public key.
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: '17 6 */2 * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    if: vars.SUPABASE_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read one published venue
+        env:
+          URL: ${{ vars.SUPABASE_URL }}
+          KEY: ${{ vars.SUPABASE_ANON_KEY }}
+        run: |
+          curl -fsS --retry 3 --retry-delay 20 "$URL/rest/v1/venues?select=id&limit=1" -H "apikey: $KEY" > /dev/null
+          echo "Supabase answered."

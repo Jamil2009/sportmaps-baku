@@ -13,7 +13,7 @@ import { AboutPage, CheckList } from './ui/Pages';
 import { BatchImport } from './ui/BatchImport';
 import { Moderate } from './ui/Moderate';
 import { Suggest } from './ui/Suggest';
-import { currentModerator, hasStoredLogin, onlineEnabled } from './core/online';
+import { countPending, currentModerator, hasStoredLogin, onlineEnabled } from './core/online';
 import { MapView } from './ui/MapView';
 import { locate, NearBar, type Near } from './ui/NearBar';
 import { VenueDetail } from './ui/VenueDetail';
@@ -142,9 +142,23 @@ export function App() {
   // With the online part on, visitors' "+" suggests a place for moderation; the owner (logged in
   // as moderator on this device) keeps adding drafts as before.
   const [isModerator, setIsModerator] = useState(false);
+  // Suggestions waiting for review, shown on the Data tab so the owner notices them.
+  const [pending, setPending] = useState(0);
   useEffect(() => {
-    if (hasStoredLogin()) void currentModerator().then((m) => setIsModerator(!!m), () => {});
+    if (!hasStoredLogin()) {
+      setIsModerator(false);
+      setPending(0);
+      return;
+    }
+    void currentModerator().then(
+      async (m) => {
+        setIsModerator(!!m);
+        setPending(m ? await countPending() : 0);
+      },
+      () => {},
+    );
   }, [route.name]);
+  const dataBadge = draftCount + pending;
   const addPath = onlineEnabled && !isModerator ? '/suggest' : '/add';
 
   const header = (
@@ -162,9 +176,9 @@ export function App() {
       <a className="btn btn--ghost btn--small hide-sm" href="#/coaches" title={t('coaches')} aria-label={t('coaches')}>
         👤 <span className="hide-sm">{t('coaches')}</span>
       </a>
-      <a className="btn btn--ghost btn--small hide-sm" href="#/data" title={t('data')} aria-label={draftCount ? `${t('data')} (${draftCount})` : t('data')}>
+      <a className="btn btn--ghost btn--small hide-sm" href="#/data" title={t('data')} aria-label={dataBadge ? `${t('data')} (${dataBadge})` : t('data')}>
         🗂 <span className="hide-sm">{t('data')}</span>
-        {draftCount > 0 && <span className="count">{draftCount}</span>}
+        {dataBadge > 0 && <span className={pending ? 'count count--alert' : 'count'}>{dataBadge}</span>}
       </a>
       <select className="lang" value={lang} aria-label={t('language')} onChange={(e) => setLang(e.target.value as Lang)}>
         {LANGS.map((l) => (
@@ -219,6 +233,7 @@ export function App() {
         published={data.published}
         publishedCoaches={data.coaches}
         osmCount={data.osm.length}
+        pending={pending}
         onChanged={(d) => void reload(d)}
       />
     );
@@ -330,7 +345,7 @@ export function App() {
             <a className={['data', 'check', 'batch'].includes(route.name) ? 'on' : ''} href="#/data">
               <span aria-hidden="true">🗂</span>
               {t('data')}
-              {draftCount > 0 && <i className="tab-count">{draftCount}</i>}
+              {dataBadge > 0 && <i className={pending ? 'tab-count tab-count--alert' : 'tab-count'}>{dataBadge}</i>}
             </a>
           </nav>
         )}

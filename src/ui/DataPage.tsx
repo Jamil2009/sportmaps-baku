@@ -14,10 +14,12 @@ interface Props {
   published: Venue[];
   publishedCoaches: Coach[];
   osmCount: number;
+  /** Suggestions waiting for review (only known when logged in as moderator). */
+  pending: number;
   onChanged: (reloadData: boolean) => void;
 }
 
-export function DataPage({ drafts, coachDrafts, published, publishedCoaches, osmCount, onChanged }: Props) {
+export function DataPage({ drafts, coachDrafts, published, publishedCoaches, osmCount, pending, onChanged }: Props) {
   const total = drafts.length + coachDrafts.length;
   const { t, lang } = useLang();
   const [note, setNote] = useState<string>();
@@ -126,6 +128,7 @@ export function DataPage({ drafts, coachDrafts, published, publishedCoaches, osm
           <div>
             <a className="btn btn--primary" href="#/moderate">
               🛡 {t('moderation')}
+              {pending > 0 && <span className="count count--alert">{pending}</span>}
             </a>
             <p className="hint">{t('publishOnlineHint')}</p>
           </div>

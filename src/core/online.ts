@@ -112,6 +112,13 @@ export async function currentModerator(): Promise<string | undefined> {
   return ok === true ? email : undefined;
 }
 
+/** How many suggestions wait for review (moderators only; 0 for anyone else). */
+export async function countPending(): Promise<number> {
+  const sb = await client();
+  const { count, error } = await sb.from('submissions').select('id', { count: 'exact', head: true }).eq('status', 'pending');
+  return error ? 0 : (count ?? 0);
+}
+
 export async function listSubmissions(status: Submission['status'] = 'pending'): Promise<Submission[]> {
   const sb = await client();
   const { data, error } = await sb.from('submissions').select('*').eq('status', status).order('created_at', { ascending: true }).limit(100);
