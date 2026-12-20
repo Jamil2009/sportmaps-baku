@@ -125,6 +125,11 @@ drop policy if exists "moderators delete suggestion photos" on storage.objects;
 create policy "moderators delete suggestion photos" on storage.objects for delete to authenticated
 using (bucket_id = 'submissions' and public.is_moderator());
 
+-- Upserting a published photo (approve twice, edit) needs read access to its row as well.
+drop policy if exists "moderators read photos" on storage.objects;
+create policy "moderators read photos" on storage.objects for select to authenticated
+using (bucket_id = 'photos' and public.is_moderator());
+
 drop policy if exists "moderators add photos" on storage.objects;
 create policy "moderators add photos" on storage.objects for insert to authenticated
 with check (bucket_id = 'photos' and public.is_moderator());
@@ -136,6 +141,20 @@ using (bucket_id = 'photos' and public.is_moderator());
 drop policy if exists "moderators remove photos" on storage.objects;
 create policy "moderators remove photos" on storage.objects for delete to authenticated
 using (bucket_id = 'photos' and public.is_moderator());
+
+-- ── API access ────────────────────────────────────────────────────────────────────────────────
+-- Explicit grants, so this works whether or not "Grant API access to new tables automatically"
+-- was ticked when the project was created. Row level security above still decides which rows.
+grant usage on schema public to anon, authenticated;
+revoke all on public.moderators from anon, authenticated;
+revoke all on public.submissions from anon, authenticated;
+grant insert on public.submissions to anon, authenticated;
+grant select, update, delete on public.submissions to authenticated;
+revoke all on public.venues from anon, authenticated;
+grant select on public.venues to anon, authenticated;
+grant insert, update, delete on public.venues to authenticated;
+revoke all on function public.is_moderator() from public;
+grant execute on function public.is_moderator() to anon, authenticated;
 
 -- ── YOUR e-mail as the moderator (replace it, then run) ───────────────────────────────────────
 -- Use the same e-mail as the user you create in Authentication → Users.

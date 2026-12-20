@@ -38,7 +38,9 @@ export async function fetchOnlineVenues(): Promise<Venue[]> {
   if (!onlineEnabled) return [];
   try {
     const res = await fetch(`${URL_}/rest/v1/venues?select=data`, {
-      headers: { apikey: KEY, Authorization: `Bearer ${KEY}` },
+      // Only the apikey header: it works for both the legacy anon JWT and the newer
+      // sb_publishable_… key, which is not a JWT and must not be sent as a Bearer token.
+      headers: { apikey: KEY },
     });
     if (!res.ok) return [];
     return cleanVenues(((await res.json()) as { data: unknown }[]).map((r) => r.data));

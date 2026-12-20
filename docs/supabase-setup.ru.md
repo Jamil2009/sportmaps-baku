@@ -36,6 +36,10 @@
    - **Project URL** — вида `https://abcdefgh.supabase.co`
    - **anon public** (или **publishable**) ключ — длинная строка.
 
+> Подключено 20.12.2026: проект `sportmaps-baku` (регион Europe), ключ — новый `sb_publishable_…`
+> (старые `anon`-ключи Supabase отключит в 2027). Значения лежат в переменных репозитория
+> `SUPABASE_URL` / `SUPABASE_ANON_KEY` (Settings → Secrets and variables → Actions → Variables).
+
 ## Что сделаю я после этого
 - Пропишу эти два значения в настройках сборки на GitHub и выложу сайт.
 - Вместе проверим: ты отправишь тестовую заявку с телефона, войдёшь в
