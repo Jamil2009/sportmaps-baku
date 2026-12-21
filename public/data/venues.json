@@ -136,14 +136,15 @@
    "features": [],
    "source": "osm",
    "createdAt": "2026-12-14T19:40:08.778Z",
-   "updatedAt": "2026-12-15T20:27:23.381Z",
+   "updatedAt": "2026-12-21T15:20:43.695Z",
    "district": "nizami",
    "address": "Bəkir Çobanzadə küçəsi 24",
    "landmark": "m. Neftçilər",
    "osmId": "way/355427047",
    "sourceUrl": "https://abf.az/az/hall/clubs",
    "phone": "+994123747365",
-   "website": "https://f-land.az/"
+   "website": "https://f-land.az/",
+   "hours": "Mo-Su 07:00-22:00"
   },
   {
    "id": "v_mxp5kre1dyek0",
@@ -182,10 +183,12 @@
    "features": [],
    "source": "internet",
    "createdAt": "2026-12-15T20:27:23.381Z",
-   "updatedAt": "2026-12-15T20:27:23.381Z",
+   "updatedAt": "2026-12-21T15:20:43.695Z",
    "district": "binagadi",
    "address": "İbrahimpaşa Dadaşov küçəsi",
-   "sourceUrl": "https://en.wikipedia.org/wiki/Baku_Tennis_Academy"
+   "sourceUrl": "https://en.wikipedia.org/wiki/Baku_Tennis_Academy",
+   "hours": "Mo-Su 08:00-22:00",
+   "website": "https://bta.az/"
   },
   {
    "id": "v_mxp5l6df5xh0a",
