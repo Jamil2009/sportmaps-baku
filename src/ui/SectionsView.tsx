@@ -2,6 +2,7 @@ import { SPORT_BY_ID } from '../core/catalog';
 import { isPriceStale } from '../core/price';
 import { formatDays, formatTime, todayStatus, weekday } from '../core/schedule';
 import type { Audience, ListedCoach, Section } from '../core/types';
+import { SportLabel } from './bits';
 import { useLang, type Key } from '../i18n';
 
 const AUD_KEY: Record<Audience, Key> = { kids: 'audKids', adults: 'audAdults', women: 'audWomen' };
@@ -28,7 +29,7 @@ export function SectionsView({
           <div key={s.id} className="section-card" style={{ '--c': sport.color } as React.CSSProperties}>
             <div className="section-head">
               <strong>
-                {sport.emoji} {sport.names[lang]}
+                <SportLabel id={s.sport} />
               </strong>
               {s.price && <span className={`section-price ${stale ? 'price-stale' : ''}`}>≈ {s.price}</span>}
             </div>
@@ -85,7 +86,7 @@ export function TodayLine({ sections }: { sections: Section[] | undefined }) {
   const { t, lang } = useLang();
   const status = todayStatus(sections, new Date());
   if (!status) return null;
-  const name = (sport: keyof typeof SPORT_BY_ID) => `${SPORT_BY_ID[sport].emoji} ${SPORT_BY_ID[sport].names[lang]}`;
+  const name = (sport: keyof typeof SPORT_BY_ID) => SPORT_BY_ID[sport].names[lang];
   if (status.running) {
     const r = status.running;
     return (

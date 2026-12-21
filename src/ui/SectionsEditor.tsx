@@ -49,7 +49,7 @@ export function SectionsEditor({ sections, sports, coaches, onChange }: Props) {
             <select value={s.sport} aria-label={t('sports')} onChange={(e) => update(i, { sport: e.target.value as SportId })}>
               {SPORTS.map((x) => (
                 <option key={x.id} value={x.id}>
-                  {x.emoji} {x.names[lang]}
+                  {x.names[lang]}
                 </option>
               ))}
             </select>

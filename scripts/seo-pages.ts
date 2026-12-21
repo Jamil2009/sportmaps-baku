@@ -19,6 +19,15 @@ import { priceSigns } from '../src/core/price';
 import { allSports, formatDays, formatTime } from '../src/core/schedule';
 import type { DistrictId, Lang, MetroStation, SportId, Venue } from '../src/core/types';
 import { cleanVenues } from '../src/core/validate';
+import { sportSvg } from '../src/core/sportIcons';
+import { UI_ICONS, type UiIconName } from '../src/ui/uiIcons';
+
+/** A sport icon in the sport's colour (chips, lists). */
+const sIco = (id: SportId, size = 18) => `<span class="si" style="color:${SPORT_BY_ID[id].color}">${sportSvg(id, size)}</span>`;
+/** A white sport icon on a circle of its colour (page titles). */
+const sBadge = (id: SportId) => `<span class="sb" style="background:${SPORT_BY_ID[id].color}">${sportSvg(id, 24)}</span>`;
+const uIco = (name: UiIconName) =>
+  `<svg class="ui" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${UI_ICONS[name]}</svg>`;
 
 const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8')) as { homepage: string };
 const SITE = (process.env.SITE_URL || pkg.homepage).replace(/\/?$/, '/');
@@ -212,6 +221,9 @@ dt{color:var(--mu)}dd{margin:0;overflow-wrap:anywhere}
 .list a.t{font-weight:600;text-decoration:none;color:var(--ink)}.list .m{display:block;color:var(--mu);font-size:14px}
 .cls li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
 .grid{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0}
+.si,.ui{display:inline-block;vertical-align:-.25em}.si svg{display:block}
+.sb{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;color:#fff;vertical-align:-.2em;margin-right:4px}.sb svg{display:block}
+@media (prefers-color-scheme:dark){.si{filter:brightness(1.6)}}
 footer{max-width:760px;margin:24px auto 40px;padding:0 16px;color:var(--mu);font-size:14px}
 `;
 
@@ -380,12 +392,12 @@ function placePage(v: Item, lang: Lang, all: Item[], metro: MetroStation[]): str
 ${photo ? `<img class="photo" src="${esc(photoUrl(photo))}" alt="${esc(name)}" width="760" height="420">` : ''}
 <h1>${esc(name)}</h1>
 <p class="sub">${esc([kind, where].filter(Boolean).join(' · '))}</p>
-<ul class="chips">${sports.map((s) => `<li><a href="${v.district ? listUrl(lang, s, v.district) : listUrl(lang, s)}">${SPORT_BY_ID[s].emoji} ${esc(SPORT_BY_ID[s].names[lang])}</a></li>`).join('')}</ul>
+<ul class="chips">${sports.map((s) => `<li><a href="${v.district ? listUrl(lang, s, v.district) : listUrl(lang, s)}">${sIco(s)} ${esc(SPORT_BY_ID[s].names[lang])}</a></li>`).join('')}</ul>
 <p class="status">${status}</p>
 <div class="actions">
-<a class="btn primary" href="${appUrl(lang, v.id)}">🗺 ${esc(W.openMap[lang])}</a>
-<a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination=${v.lat},${v.lng}" rel="nofollow noopener">🧭 ${esc(W.route[lang])}</a>
-${v.phone ? `<a class="btn" href="tel:${esc(v.phone)}">📞 ${esc(W.call[lang])}</a>` : ''}
+<a class="btn primary" href="${appUrl(lang, v.id)}">${uIco('map')} ${esc(W.openMap[lang])}</a>
+<a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination=${v.lat},${v.lng}" rel="nofollow noopener">${uIco('route')} ${esc(W.route[lang])}</a>
+${v.phone ? `<a class="btn" href="tel:${esc(v.phone)}">${uIco('phone')} ${esc(W.call[lang])}</a>` : ''}
 </div>
 ${facts.length ? `<dl>${facts.map(([k, val]) => `<dt>${esc(k)}</dt><dd>${val}</dd>`).join('')}</dl>` : ''}
 ${v.description ? `<p>${esc(v.description)}</p>` : ''}
@@ -466,9 +478,9 @@ async function main() {
       const title = `${sName} — ${W.city[lang]}: ${places(inSport.length, lang)}`;
       const body = `
 <nav class="crumbs"><a href="${hubUrl(lang)}">SportMaps Baku</a> › ${esc(sName)}</nav>
-<h1>${SPORT_BY_ID[sport].emoji} ${esc(sName)} — ${esc(W.city[lang])}</h1>
+<h1>${sBadge(sport)} ${esc(sName)} — ${esc(W.city[lang])}</h1>
 <p class="sub">${esc(fill(W.listIntro[lang], { sport: sName, where: W.city[lang] }))}</p>
-<div class="actions"><a class="btn primary" href="${appUrl(lang)}">🗺 ${esc(W.openMap[lang])}</a></div>
+<div class="actions"><a class="btn primary" href="${appUrl(lang)}">${uIco('map')} ${esc(W.openMap[lang])}</a></div>
 <h2>${esc(W.byDistrict[lang])}</h2>
 <ul class="grid chips">${districts.map((d) => `<li><a href="${listUrl(lang, sport, d.id)}">${esc(d.names[lang])} · ${inSport.filter((v) => v.district === d.id).length}</a></li>`).join('')}</ul>
 <h2>${esc(W.allPlaces[lang])}</h2>
@@ -484,9 +496,9 @@ ${listItems(inSport, lang, metro)}`;
         const others = districts.filter((x) => x.id !== d.id);
         const b = `
 <nav class="crumbs"><a href="${hubUrl(lang)}">SportMaps Baku</a> › <a href="${listUrl(lang, sport)}">${esc(sName)}</a> › ${esc(dName)}</nav>
-<h1>${SPORT_BY_ID[sport].emoji} ${esc(sName)} — ${esc(where)}</h1>
+<h1>${sBadge(sport)} ${esc(sName)} — ${esc(where)}</h1>
 <p class="sub">${esc(fill(W.listIntro[lang], { sport: sName, where }))} ${esc(places(here.length, lang))}.</p>
-<div class="actions"><a class="btn primary" href="${appUrl(lang)}">🗺 ${esc(W.openMap[lang])}</a></div>
+<div class="actions"><a class="btn primary" href="${appUrl(lang)}">${uIco('map')} ${esc(W.openMap[lang])}</a></div>
 ${listItems(here, lang, metro)}
 ${others.length ? `<h2>${esc(W.otherDistricts[lang])}</h2><ul class="grid chips">${others.map((x) => `<li><a href="${listUrl(lang, sport, x.id)}">${esc(x.names[lang])}</a></li>`).join('')}</ul>` : ''}`;
         write(
@@ -505,9 +517,9 @@ ${others.length ? `<h2>${esc(W.otherDistricts[lang])}</h2><ul class="grid chips"
     const body = `
 <h1>${esc(W.hubTitle[lang])}</h1>
 <p class="sub">${esc(W.hubIntro[lang])}</p>
-<div class="actions"><a class="btn primary" href="${appUrl(lang)}">🗺 ${esc(W.openMap[lang])}</a></div>
+<div class="actions"><a class="btn primary" href="${appUrl(lang)}">${uIco('map')} ${esc(W.openMap[lang])}</a></div>
 <h2>${esc(W.bySport[lang])}</h2>
-<ul class="grid chips">${sportsList.map(([s, n]) => `<li><a href="${listUrl(lang, s)}">${SPORT_BY_ID[s].emoji} ${esc(SPORT_BY_ID[s].names[lang])} · ${n}</a></li>`).join('')}</ul>
+<ul class="grid chips">${sportsList.map(([s, n]) => `<li><a href="${listUrl(lang, s)}">${sIco(s)} ${esc(SPORT_BY_ID[s].names[lang])} · ${n}</a></li>`).join('')}</ul>
 <h2>${esc(W.allPlaces[lang])} · ${places(items.length, lang)}</h2>
 ${listItems([...items].sort(byQuality), lang, metro)}`;
     write(hubUrl(lang), page({ lang, title: `${W.hubTitle[lang]} | SportMaps Baku`, description: W.hubIntro[lang], url: hubUrl(lang), alternates, body }));

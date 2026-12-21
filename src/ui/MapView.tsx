@@ -3,6 +3,7 @@ import 'leaflet/dist/leaflet.css';
 import { useEffect, useMemo, useRef } from 'react';
 import Supercluster from 'supercluster';
 import { SPORT_BY_ID } from '../core/catalog';
+import { sportSvg } from '../core/sportIcons';
 import { BAKU_CENTER } from '../core/geo';
 import type { ListedVenue } from '../core/types';
 import { useLang } from '../i18n';
@@ -16,7 +17,7 @@ function venueIcon(v: ListedVenue, selected: boolean): L.DivIcon {
     .join(' ');
   // Imported, unchecked places are small dots; yours and checked ones are full map pins.
   const small = v.status === 'osm' && !v.verifiedAt;
-  const html = `<div class="${cls}" style="--c:${sport.color}"><span>${sport.emoji}</span>${v.verifiedAt ? '<i>✓</i>' : ''}</div>`;
+  const html = `<div class="${cls}" style="--c:${sport.color}"><span>${sportSvg(sport.id, small ? 14 : 20)}</span>${v.verifiedAt ? '<i>✓</i>' : ''}</div>`;
   return small
     ? L.divIcon({ className: 'pin-wrap', html, iconSize: [26, 26], iconAnchor: [13, 13] })
     : L.divIcon({ className: 'pin-wrap', html, iconSize: [38, 46], iconAnchor: [19, 44] });

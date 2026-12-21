@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { DISTRICTS, SPORT_BY_ID, SPORTS } from '../core/catalog';
+import { DISTRICTS, SPORTS } from '../core/catalog';
 import { displayName } from '../core/data';
 import { distance } from '../core/geo';
-import type { ListedCoach, ListedVenue } from '../core/types';
+import type { ListedCoach, ListedVenue, SportId } from '../core/types';
 import { useLang } from '../i18n';
 import { go, goBack, catalogLink } from '../router';
-import { formatDistance } from './bits';
+import { SportIcon, formatDistance } from './bits';
 import { RADII, type Near } from './NearBar';
 
 const PAGE = 50;
@@ -74,7 +74,9 @@ export function CheckList({
                     <span className="card-dist">{formatDistance(d, t)}</span>
                   </div>
                   <div className="card-meta">
-                    {v.sports.map((s) => SPORT_BY_ID[s].emoji).join(' ')}
+                    {v.sports.map((s) => (
+                      <SportIcon key={s} id={s} size={14} />
+                    ))}
                     {v.address ? ` · ${v.address}` : ''}
                   </div>
                   <div className="check-actions">
@@ -103,14 +105,16 @@ export function CheckList({
   );
 }
 
-function Bars({ rows }: { rows: { label: string; total: number; done: number; color?: string }[] }) {
+function Bars({ rows }: { rows: { label: string; sport?: SportId; total: number; done: number; color?: string }[] }) {
   const max = Math.max(1, ...rows.map((r) => r.total));
   return (
     <table className="bars">
       <tbody>
         {rows.map((r) => (
           <tr key={r.label}>
-            <th scope="row">{r.label}</th>
+            <th scope="row">
+              {r.sport && <SportIcon id={r.sport} size={15} />} {r.label}
+            </th>
             <td>
               <div className="bar" style={{ width: `${(r.total / max) * 100}%`, '--c': r.color ?? 'var(--green)' } as React.CSSProperties}>
                 <div className="bar-done" style={{ width: `${r.total ? (r.done / r.total) * 100 : 0}%` }} />
@@ -140,7 +144,7 @@ export function AboutPage({ venues, coaches }: { venues: ListedVenue[]; coaches:
   const bySport = SPORTS.filter((s) => s.id !== 'other')
     .map((s) => {
       const list = venues.filter((v) => v.sports.includes(s.id));
-      return { label: `${s.emoji} ${s.names[lang]}`, total: list.length, done: list.filter((v) => v.verifiedAt).length, color: s.color };
+      return { label: s.names[lang], sport: s.id, total: list.length, done: list.filter((v) => v.verifiedAt).length, color: s.color };
     })
     .filter((r) => r.total > 0)
     .sort((a, b) => b.total - a.total);

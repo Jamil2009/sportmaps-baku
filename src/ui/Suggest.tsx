@@ -9,7 +9,7 @@ import { priceSigns } from '../core/price';
 import type { DistrictShape, ListedVenue, SportId, VenueKind } from '../core/types';
 import { useLang } from '../i18n';
 import { goBack } from '../router';
-import { formatDistance } from './bits';
+import { SportLabel, formatDistance } from './bits';
 import { LocationPicker, type LatLng } from './LocationPicker';
 
 /**
@@ -256,7 +256,7 @@ export function Suggest({ venues, districts }: { venues: ListedVenue[]; district
                 aria-pressed={sports.includes(s.id)}
                 onClick={() => setSports(sports.includes(s.id) ? sports.filter((x) => x !== s.id) : [...sports, s.id])}
               >
-                {s.emoji} {s.names[lang]}
+                <SportLabel id={s.id} />
               </button>
             ))}
           </div>

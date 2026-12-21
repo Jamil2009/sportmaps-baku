@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { searchAddress, type Place } from '../core/nominatim';
 import { fold } from '../core/search';
 import type { MetroStation } from '../core/types';
+import { UiIcon } from './bits';
 import { useLang } from '../i18n';
 
 /** Where the user is: from GPS (no label) or from an address / metro they picked. */
@@ -75,7 +76,7 @@ export function NearBar({ near, radius, metro, onNear, onRadius, onError }: Prop
     return (
       <div className="near near--set">
         <span className="near-label" title={near.label}>
-          📍 {near.label ?? t('myLocation')}
+          <UiIcon name="pin" size={16} /> {near.label ?? t('myLocation')}
         </span>
         <select value={radius} aria-label={t('radius')} onChange={(e) => onRadius(Number(e.target.value))}>
           <option value={0}>{t('anyRadius')}</option>
@@ -102,7 +103,7 @@ export function NearBar({ near, radius, metro, onNear, onRadius, onError }: Prop
           locate(onNear, () => onError(t('geoDenied')), () => setBusy(undefined));
         }}
       >
-        <span aria-hidden="true">📍</span>
+        <UiIcon name="pin" size={20} />
         <span className="near-btn-text">{busy === 'gps' ? t('locating') : t('findNear')}</span>
       </button>
       <form
@@ -123,7 +124,7 @@ export function NearBar({ near, radius, metro, onNear, onRadius, onError }: Prop
           }}
         />
         <button className="btn" type="submit" disabled={!query.trim() || busy === 'search'} aria-label={t('find')}>
-          {busy === 'search' ? '…' : '🔎'}
+          {busy === 'search' ? '…' : <UiIcon name="search" />}
         </button>
       </form>
       {results && results.length > 0 && (

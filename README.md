@@ -47,6 +47,7 @@ In Baku it is hard to answer a simple question: *where can I train near me, and 
 
 ## Data and licences
 
+- Icons: [Tabler Icons](https://tabler.io/icons) (MIT, © Paweł Kuna); the boxing, kickboxing, MMA, wrestling, judo and karate icons were drawn for this project in the same style.
 - Imported places: © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/). The base map: OpenFreeMap, © OpenMapTiles, OpenStreetMap data.
 - Places from the internet were added only from text and links shared by hand, or from official lists. Nothing is scraped from Instagram or Google Maps. A place's Google Maps link is stored as a link only.
 

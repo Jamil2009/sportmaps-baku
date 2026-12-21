@@ -12,7 +12,7 @@ import { saveLocalVenue } from '../core/store';
 import { safeUrl } from '../core/validate';
 import type { DistrictId, DistrictShape, FeatureId, ListedCoach, ListedVenue, Section, Source, SportId, Venue, VenueKind } from '../core/types';
 import { useLang } from '../i18n';
-import { formatDistance, Photo } from './bits';
+import { Photo, SportLabel, formatDistance } from './bits';
 import { LocationPicker, type LatLng } from './LocationPicker';
 import { newSection, SectionsEditor } from './SectionsEditor';
 
@@ -312,7 +312,7 @@ export function VenueForm({ initial, venues, coaches, districts, onSaved, onCanc
               aria-pressed={sports.includes(s.id)}
               onClick={() => setSports(toggle(sports, s.id))}
             >
-              {s.emoji} {s.names[lang]}
+              <SportLabel id={s.id} />
             </button>
           ))}
         </div>

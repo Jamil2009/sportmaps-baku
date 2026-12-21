@@ -18,7 +18,7 @@ import type { ListedVenue, SportId, Venue, VenueKind } from '../core/types';
 import { cleanVenue } from '../core/validate';
 import { useLang } from '../i18n';
 import { goBack } from '../router';
-import { formatDistance } from './bits';
+import { SportLabel, formatDistance } from './bits';
 
 /**
  * Moderation: suggestions from visitors wait here. The moderator sees the photos, nearby places
@@ -281,7 +281,7 @@ function ReviewCard({
               style={{ '--c': s.color } as React.CSSProperties}
               onClick={() => setSports(sports.includes(s.id) ? sports.filter((x) => x !== s.id) : [...sports, s.id])}
             >
-              {s.emoji} {s.names[lang]}
+              <SportLabel id={s.id} />
             </button>
           ))}
         </div>

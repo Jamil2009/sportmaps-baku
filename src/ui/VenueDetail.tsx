@@ -7,7 +7,7 @@ import { formatPhone, whatsappLink } from '../core/phone';
 import type { ListedCoach, ListedVenue, MetroStation } from '../core/types';
 import { useLang } from '../i18n';
 import { go, venueLink } from '../router';
-import { formatDistance, OpenBadge, Photo, PriceFact, SportChip, StatusBadge } from './bits';
+import { OpenBadge, Photo, PriceFact, SportChip, SportIcon, StatusBadge, UiIcon, formatDistance } from './bits';
 import { isFavorite, toggleFavorite } from '../core/favorites';
 import { SectionsView, TodayLine } from './SectionsView';
 
@@ -70,10 +70,10 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
           title={fav ? t('favorited') : t('favorite')}
           onClick={() => setFav(toggleFavorite(v.id))}
         >
-          {fav ? '★' : '☆'} <span className="hide-sm">{fav ? t('favorited') : t('favorite')}</span>
+          <UiIcon name={fav ? 'starFilled' : 'star'} size={20} /> <span className="hide-sm">{fav ? t('favorited') : t('favorite')}</span>
         </button>
         <button className="btn btn--ghost" onClick={() => go(`/edit/${encodeURIComponent(v.id)}`)}>
-          ✎ {t('edit')}
+          <UiIcon name="edit" /> {t('edit')}
         </button>
       </div>
 
@@ -83,7 +83,7 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
             .filter((x) => x !== 'other' || v.sports.length === 1)
             .slice(0, 3)
             .map((x) => (
-              <span key={x}>{SPORT_BY_ID[x].emoji}</span>
+              <SportIcon key={x} id={x} size={56} badge />
             ))}
         </div>
       )}
@@ -117,41 +117,41 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
       {/* Big tap targets: on a phone these are what people use most. */}
       <div className="action-grid">
         <a className="action action--primary" href={`https://www.google.com/maps/dir/?api=1&destination=${v.lat},${v.lng}`} target="_blank" rel="noopener noreferrer">
-          <span aria-hidden="true">🧭</span>
+          <UiIcon name="route" size={22} />
           {t('route')}
         </a>
         {v.phone && (
           <a className="action" href={`tel:${v.phone}`}>
-            <span aria-hidden="true">📞</span>
+            <UiIcon name="phone" size={22} />
             {t('call')}
           </a>
         )}
         {v.whatsapp && (
           <a className="action" href={whatsappLink(v.whatsapp)} target="_blank" rel="noopener noreferrer">
-            <span aria-hidden="true">💬</span>
+            <UiIcon name="whatsapp" size={22} />
             {t('whatsapp')}
           </a>
         )}
         {v.instagram && (
           <a className="action" href={`https://instagram.com/${v.instagram}`} target="_blank" rel="noopener noreferrer">
-            <span aria-hidden="true">📷</span>
+            <UiIcon name="instagram" size={22} />
             Instagram
           </a>
         )}
         {v.website && (
           <a className="action" href={v.website} target="_blank" rel="noopener noreferrer">
-            <span aria-hidden="true">🌐</span>
+            <UiIcon name="website" size={22} />
             {t('website')}
           </a>
         )}
         {v.mapsUrl && (
           <a className="action" href={v.mapsUrl} target="_blank" rel="noopener noreferrer" title={t('googleMapsHint')}>
-            <span aria-hidden="true">🗺️</span>
+            <UiIcon name="maps" size={22} />
             Google Maps
           </a>
         )}
         <button className="action" onClick={share}>
-          <span aria-hidden="true">🔗</span>
+          <UiIcon name="share" size={22} />
           {t('share')}
         </button>
       </div>

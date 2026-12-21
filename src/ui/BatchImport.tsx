@@ -8,7 +8,7 @@ import { removePhoto, saveLocalVenue } from '../core/store';
 import type { DistrictShape, ListedVenue, SportId, Venue } from '../core/types';
 import { useLang } from '../i18n';
 import { goBack } from '../router';
-import { formatDistance, Photo } from './bits';
+import { Photo, SportLabel, formatDistance } from './bits';
 
 /**
  * "Walk with the camera": take photos of places with the phone's own camera (location on), then
@@ -235,7 +235,7 @@ export function BatchImport({ venues, districts, onDone }: Props) {
                     aria-pressed={g.sports.includes(s.id)}
                     onClick={() => update(g.key, { sports: g.sports.includes(s.id) ? g.sports.filter((x) => x !== s.id) : [...g.sports, s.id] })}
                   >
-                    {s.emoji} {s.names[lang]}
+                    <SportLabel id={s.id} />
                   </button>
                 ))}
               </div>

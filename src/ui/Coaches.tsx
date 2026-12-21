@@ -9,7 +9,7 @@ import { saveLocalCoach } from '../core/store';
 import type { Coach, ListedCoach, ListedVenue, SportId } from '../core/types';
 import { useLang } from '../i18n';
 import { go, goBack } from '../router';
-import { Photo, SportChip } from './bits';
+import { Photo, SportChip, SportIcon, SportLabel } from './bits';
 
 const coachPath = (id: string) => `/coach/${encodeURIComponent(id)}`;
 
@@ -58,7 +58,7 @@ export function CoachList({ coaches, venues }: { coaches: ListedCoach[]; venues:
                 aria-pressed={sport === s.id}
                 onClick={() => setSport(sport === s.id ? '' : s.id)}
               >
-                {s.emoji} {s.names[lang]}
+                <SportLabel id={s.id} />
               </button>
             ))}
           </div>
@@ -76,7 +76,12 @@ export function CoachList({ coaches, venues }: { coaches: ListedCoach[]; venues:
                     <span>{c.name}</span>
                   </div>
                   <div className="card-meta">
-                    {c.sports.map((s) => `${SPORT_BY_ID[s].emoji} ${SPORT_BY_ID[s].names[lang]}`).join(' · ')}
+                    {c.sports.map((s, i) => (
+                      <span key={s} className="inline-sport">
+                        {i > 0 && ' · '}
+                        <SportIcon id={s} size={14} /> {SPORT_BY_ID[s].names[lang]}
+                      </span>
+                    ))}
                   </div>
                   <div className="card-meta">
                     {c.experience ? `${t('experience')}: ${c.experience}` : ''}
@@ -176,7 +181,7 @@ export function CoachPage({
                 <span>{displayName(v, lang, t('unnamed'))}</span>
               </div>
               <div className="card-meta">
-                {SPORT_BY_ID[s.sport].emoji} {SPORT_BY_ID[s.sport].names[lang]}
+                <SportIcon id={s.sport} size={14} /> {SPORT_BY_ID[s.sport].names[lang]}
                 {s.price ? ` · ${s.price}` : ''}
               </div>
               {s.sessions.map((x, i) => (
@@ -203,7 +208,7 @@ export function CoachPage({
 }
 
 export function CoachForm({ initial, onSaved }: { initial?: ListedCoach | undefined; onSaved: (id: string) => void }) {
-  const { t, lang } = useLang();
+  const { t } = useLang();
   const [name, setName] = useState(initial?.name ?? '');
   const [sports, setSports] = useState<SportId[]>(initial?.sports ?? []);
   const [photo, setPhoto] = useState(initial?.photo);
@@ -304,7 +309,7 @@ export function CoachForm({ initial, onSaved }: { initial?: ListedCoach | undefi
                 aria-pressed={sports.includes(s.id)}
                 onClick={() => setSports(sports.includes(s.id) ? sports.filter((x) => x !== s.id) : [...sports, s.id])}
               >
-                {s.emoji} {s.names[lang]}
+                <SportLabel id={s.id} />
               </button>
             ))}
           </div>

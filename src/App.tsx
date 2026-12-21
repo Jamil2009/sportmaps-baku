@@ -5,7 +5,7 @@ import { cleanCoaches, cleanVenues } from './core/validate';
 import type { Coach, Lang, ListedCoach, ListedVenue, Venue } from './core/types';
 import { initialLang, LANGS, LangContext, makeT } from './i18n';
 import { go, goBack, replaceRoute, shareOrCopy, useRoute } from './router';
-import { useToast } from './ui/bits';
+import { UiIcon, useToast } from './ui/bits';
 import { applyFilters, EMPTY_FILTERS, FilterBar, VenueList, type Filters } from './ui/Browse';
 import { countPending, currentModerator, hasStoredLogin, onlineEnabled } from './core/online';
 import { MapView } from './ui/MapView';
@@ -233,13 +233,13 @@ export function App() {
       </a>
       <div className="spacer" />
       <a className="btn btn--ghost btn--small" href="#/about" title={t('about')} aria-label={t('about')}>
-        ⓘ
+        <UiIcon name="info" size={20} />
       </a>
       <a className="btn btn--ghost btn--small hide-sm" href="#/coaches" title={t('coaches')} aria-label={t('coaches')}>
-        👤 <span className="hide-sm">{t('coaches')}</span>
+        <UiIcon name="user" /> <span className="hide-sm">{t('coaches')}</span>
       </a>
       <a className="btn btn--ghost btn--small hide-sm" href="#/data" title={t('data')} aria-label={dataBadge ? `${t('data')} (${dataBadge})` : t('data')}>
-        🗂 <span className="hide-sm">{t('data')}</span>
+        <UiIcon name="folder" /> <span className="hide-sm">{t('data')}</span>
         {dataBadge > 0 && <span className={pending ? 'count count--alert' : 'count'}>{dataBadge}</span>}
       </a>
       <select className="lang" value={lang} aria-label={t('language')} onChange={(e) => setLang(e.target.value as Lang)}>
@@ -374,7 +374,7 @@ export function App() {
               {/* On a phone the list is a separate tab: don't build 60 hidden cards behind the map. */}
               {(!isPhone || listOpen) && <VenueList venues={visible} userPos={near} onSelect={openVenue} />}
               <button className="fab fab--small map-toggle" onClick={() => setListOpen(false)}>
-                🗺 {t('map')}
+                <UiIcon name="map" /> {t('map')}
               </button>
           </div>
         </aside>
@@ -382,10 +382,10 @@ export function App() {
           <MapView venues={visible} selectedId={selectedId} userPos={near} radiusKm={filters.radius} onSelect={openVenue} />
           <div className="fabs">
             <button className="fab fab--small" onClick={locateMe} title={t('nearMe')} aria-label={t('nearMe')}>
-              ◎
+              <UiIcon name="locate" size={22} />
             </button>
             <button className="fab hide-sm" onClick={() => go(addPath)}>
-              ＋ <span>{t('addHere')}</span>
+              <UiIcon name="plus" size={20} /> <span>{t('addHere')}</span>
             </button>
           </div>
         </main>
@@ -400,7 +400,7 @@ export function App() {
         {showTabs && (
           <nav className="tabbar" aria-label={t('appName')}>
             <button className={browsing && !listOpen ? 'on' : ''} aria-current={browsing && !listOpen ? 'page' : undefined} onClick={() => (browsing ? setListOpen(false) : go('/'))}>
-              <span aria-hidden="true">🗺</span>
+              <UiIcon name="map" size={24} />
               {t('map')}
             </button>
             <button
@@ -411,14 +411,16 @@ export function App() {
                 if (!browsing) go('/');
               }}
             >
-              <span aria-hidden="true">☰</span>
+              <UiIcon name="list" size={24} />
               {t('list')}
             </button>
             <button className="tab-add" onClick={() => go(addPath)} aria-label={t('add')}>
-              <span aria-hidden="true">＋</span>
+              <span className="tab-add-ring">
+                <UiIcon name="plus" size={28} />
+              </span>
             </button>
             <a className={route.name.startsWith('coach') ? 'on' : ''} aria-current={route.name.startsWith('coach') ? 'page' : undefined} href="#/coaches">
-              <span aria-hidden="true">👤</span>
+              <UiIcon name="user" size={24} />
               {t('coaches')}
             </a>
             <a
@@ -426,7 +428,7 @@ export function App() {
               aria-current={['data', 'check', 'batch', 'moderate'].includes(route.name) ? 'page' : undefined}
               href="#/data"
             >
-              <span aria-hidden="true">🗂</span>
+              <UiIcon name="folder" size={24} />
               {t('data')}
               {dataBadge > 0 && <i className={pending ? 'tab-count tab-count--alert' : 'tab-count'}>{dataBadge}</i>}
             </a>

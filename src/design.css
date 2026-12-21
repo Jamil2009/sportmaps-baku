@@ -796,3 +796,134 @@ textarea:not([data-plain]) {
   font-size: 14px;
   text-align: center;
 }
+
+/* ── Sport icons (src/core/sportIcons.ts) ─────────────────────────────────────────────────────── */
+.sport-ico {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  color: var(--c);
+  vertical-align: -0.22em;
+}
+.sport-ico svg {
+  display: block;
+}
+.sport-ico--badge {
+  color: #fff;
+  background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--c) 78%, white), var(--c) 70%);
+  border-radius: 50%;
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--c) 35%, transparent);
+}
+.inline-sport {
+  white-space: nowrap;
+}
+@media (prefers-color-scheme: dark) {
+  /* Dark sports colours (karate, chess…) would vanish on a dark card: lift them. */
+  .sport-ico:not(.sport-ico--badge),
+  .card-photo--empty .sport-ico {
+    color: color-mix(in srgb, var(--c) 55%, white);
+  }
+}
+
+/* Chips: icon + name; a chosen sport fills with its own colour. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.chip--on {
+  background: var(--c);
+  border-color: var(--c);
+  color: #fff;
+}
+.chip--on .sport-ico {
+  color: #fff !important;
+}
+
+/* List card without a photo: the sport's icon on a soft tint of its colour. */
+.card-photo--empty {
+  display: grid;
+  place-items: center;
+}
+
+/* Map pins: the sport's colour with a white icon; imported unchecked places are white dots
+   with a coloured icon. */
+.pin > span {
+  background: none;
+  color: #fff;
+  width: auto;
+  height: auto;
+}
+.pin > span svg {
+  display: block;
+}
+.pin--osm:not(.pin--verified) > span {
+  color: var(--c);
+}
+.pin--draft {
+  outline: 2px dashed #fff;
+  outline-offset: -5px;
+}
+.pin--draft > span {
+  outline: none;
+}
+
+/* Venue page header: big sport badges on a tint of the main sport. */
+.detail-hero {
+  gap: 16px;
+}
+
+/* Statistics table on the About page. */
+.bars th .sport-ico {
+  margin-right: 4px;
+}
+@media (prefers-color-scheme: dark) {
+  /* Chips without their own colour use the dark theme's bright green: dark text on it. */
+  .chip--on:not([style*='--c']) {
+    color: #06140e;
+  }
+}
+
+/* ── Interface icons (src/ui/uiIcons.ts) ─────────────────────────────────────────────────────── */
+.ui-ico {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  vertical-align: -0.22em;
+}
+.ui-ico svg {
+  display: block;
+}
+.btn,
+.fab {
+  gap: 6px;
+}
+.action .ui-ico {
+  color: var(--green);
+}
+.action--primary .ui-ico {
+  color: inherit;
+}
+.fav-btn--on .ui-ico {
+  color: #d97706;
+}
+.empty-icon .ui-ico {
+  color: var(--muted);
+}
+/* The round "+" in the phone tab bar: only the outer ring is the green button. */
+.tabbar .tab-add .ui-ico {
+  width: auto;
+  height: auto;
+  margin: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+}
+.tabbar .ui-ico {
+  margin-bottom: 1px;
+}
+/* The place's name gets focus when it opens (for screen readers); no ring on a heading. */
+.detail-title:focus {
+  outline: none;
+}

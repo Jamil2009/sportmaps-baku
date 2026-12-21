@@ -5,7 +5,7 @@ import { distance } from '../core/geo';
 import { matchesWords, queryWords } from '../core/search';
 import type { DistrictId, ListedVenue, SportId, VenueKind } from '../core/types';
 import { useLang } from '../i18n';
-import { formatDistance, OpenBadge, Photo, StatusBadge } from './bits';
+import { OpenBadge, Photo, SportIcon, SportLabel, StatusBadge, UiIcon, formatDistance } from './bits';
 import { openStatus } from '../core/hours';
 import { fitsPrice, priceSigns } from '../core/price';
 import { isFavorite } from '../core/favorites';
@@ -76,7 +76,7 @@ export function FilterBar({ filters, setFilters }: { filters: Filters; setFilter
           onChange={(e) => setFilters({ ...filters, q: e.target.value })}
         />
         <button className={`btn btn--ghost ${n ? 'btn--active' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open}>
-          ⚙ {t('filters')}
+          <UiIcon name="filters" /> {t('filters')}
           {n ? ` · ${n}` : ''}
         </button>
       </div>
@@ -89,7 +89,7 @@ export function FilterBar({ filters, setFilters }: { filters: Filters; setFilter
             aria-pressed={filters.sports.includes(s.id)}
             onClick={() => toggleSport(s.id)}
           >
-            {s.emoji} {s.names[lang]}
+            <SportLabel id={s.id} />
           </button>
         ))}
       </div>
@@ -142,7 +142,7 @@ export function FilterBar({ filters, setFilters }: { filters: Filters; setFilter
           </label>
           <label className="check">
             <input type="checkbox" checked={filters.favorites} onChange={(e) => setFilters({ ...filters, favorites: e.target.checked })} />
-            ★ {t('favorites')}
+            <UiIcon name="starFilled" size={15} /> {t('favorites')}
           </label>
           <label className="check">
             <input type="checkbox" checked={filters.today} onChange={(e) => setFilters({ ...filters, today: e.target.checked })} />
@@ -199,7 +199,9 @@ export function VenueList({
       <div className="list-count">{t('venuesCount', { n: venues.length })}</div>
       {!venues.length && (
         <div className="empty">
-          <div className="empty-icon">🔎</div>
+          <div className="empty-icon">
+            <UiIcon name="search" size={40} />
+          </div>
           <p>{t('nothingFound')}</p>
         </div>
       )}
@@ -209,7 +211,7 @@ export function VenueList({
             <Photo id={v.photos[0]} thumb alt="" className="card-photo" />
           ) : (
             <div className="card-photo card-photo--empty" style={{ '--c': SPORT_BY_ID[v.sports[0] ?? 'other'].color } as React.CSSProperties}>
-              {SPORT_BY_ID[v.sports[0] ?? 'other'].emoji}
+              <SportIcon id={v.sports[0] ?? 'other'} size={32} />
             </div>
           )}
           <div className="card-body">
