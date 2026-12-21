@@ -6,7 +6,7 @@
 
 ![SportMaps Baku on a desktop](docs/screenshots/desktop.jpg)
 
-![On a phone: the map, a place, "Suggest a place", the dark theme](docs/screenshots/phones.jpg)
+![On a phone: the map, a place, "Report a problem", the dark theme](docs/screenshots/phones.jpg)
 
 ## Why
 
