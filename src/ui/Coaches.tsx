@@ -9,7 +9,7 @@ import { saveLocalCoach } from '../core/store';
 import type { Coach, ListedCoach, ListedVenue, SportId } from '../core/types';
 import { useLang } from '../i18n';
 import { go, goBack } from '../router';
-import { Photo, SportChip, SportIcon, SportLabel } from './bits';
+import { Photo, SportChip, SportIcon, SportLabel, UiIcon } from './bits';
 
 const coachPath = (id: string) => `/coach/${encodeURIComponent(id)}`;
 
@@ -19,7 +19,7 @@ function Avatar({ coach, size }: { coach: Coach; size: 'small' | 'big' }) {
     <Photo id={coach.photo} thumb={size === 'small'} alt={coach.name} className={`avatar avatar--${size}`} />
   ) : (
     <div className={`avatar avatar--${size} avatar--empty`} style={{ '--c': sport.color } as React.CSSProperties}>
-      {coach.name.trim().charAt(0).toUpperCase() || '👤'}
+      {coach.name.trim().charAt(0).toUpperCase() || <UiIcon name="user" size={28} />}
     </div>
   );
 }
@@ -39,7 +39,7 @@ export function CoachList({ coaches, venues }: { coaches: ListedCoach[]; venues:
     <div className="page">
       <header className="form-head">
         <button className="btn btn--ghost" onClick={() => go('/')}>
-          ← {t('map')}
+          <UiIcon name="back" /> {t('map')}
         </button>
         <h2>{t('coaches')}</h2>
         <button className="btn btn--primary" onClick={() => go('/coaches/add')}>
@@ -85,9 +85,16 @@ export function CoachList({ coaches, venues }: { coaches: ListedCoach[]; venues:
                   </div>
                   <div className="card-meta">
                     {c.experience ? `${t('experience')}: ${c.experience}` : ''}
-                    {places ? `${c.experience ? ' · ' : ''}📍 ${places}` : ''}
+                    {places ? (
+                      <>
+                        {c.experience ? ' · ' : ''}
+                        <UiIcon name="pin" size={14} /> {places}
+                      </>
+                    ) : (
+                      ''
+                    )}
                   </div>
-                  {c.status === 'draft' && <span className="badge badge--draft">✎ {t('draft')}</span>}
+                  {c.status === 'draft' && <span className="badge badge--draft"><UiIcon name="edit" size={14} /> {t('draft')}</span>}
                 </div>
               </button>
             );
@@ -115,11 +122,11 @@ export function CoachPage({
     <div className="page">
       <header className="form-head">
         <button className="btn btn--ghost" onClick={() => goBack('/coaches')}>
-          ← {t('coaches')}
+          <UiIcon name="back" /> {t('coaches')}
         </button>
         <span />
         <button className="btn btn--ghost" onClick={() => go(`${coachPath(c.id)}/edit`)}>
-          ✎ {t('edit')}
+          <UiIcon name="edit" /> {t('edit')}
         </button>
       </header>
       <section className="coach-page">
@@ -137,31 +144,31 @@ export function CoachPage({
                 {t('experience')}: <strong>{c.experience}</strong>
               </div>
             )}
-            {c.status === 'draft' && <span className="badge badge--draft">✎ {t('draft')}</span>}
+            {c.status === 'draft' && <span className="badge badge--draft"><UiIcon name="edit" size={14} /> {t('draft')}</span>}
           </div>
         </div>
 
         <div className="actions">
           {c.phone && (
             <a className="btn" href={`tel:${c.phone}`}>
-              📞 {formatPhone(c.phone)}
+              <UiIcon name="phone" /> {formatPhone(c.phone)}
             </a>
           )}
           {c.whatsapp && (
             <a className="btn" href={whatsappLink(c.whatsapp)} target="_blank" rel="noopener noreferrer">
-              💬 {t('whatsapp')}
+              <UiIcon name="whatsapp" /> {t('whatsapp')}
             </a>
           )}
           {c.instagram && (
             <a className="btn" href={`https://instagram.com/${c.instagram}`} target="_blank" rel="noopener noreferrer">
-              📷 @{c.instagram}
+              <UiIcon name="instagram" /> @{c.instagram}
             </a>
           )}
         </div>
 
         {c.achievements && (
           <>
-            <h3>🏆 {t('achievements')}</h3>
+            <h3><UiIcon name="trophy" size={20} /> {t('achievements')}</h3>
             <p className="description">{c.achievements}</p>
           </>
         )}
@@ -172,7 +179,7 @@ export function CoachPage({
           </>
         )}
 
-        <h3>📍 {t('whereTeaches')}</h3>
+        <h3><UiIcon name="pin" size={20} /> {t('whereTeaches')}</h3>
         {places.length === 0 && <p className="muted">{t('noVenuesYet')}</p>}
         {places.map(({ v, s }) => (
           <a key={v.id + s.id} className="card coach-place" href={`#/v/${encodeURIComponent(v.id)}`}>
@@ -196,7 +203,7 @@ export function CoachPage({
 
         <div className="detail-foot">
           <button className="btn btn--link" onClick={() => onShare(`${location.origin}${location.pathname}#${coachPath(c.id)}`)}>
-            🔗 {t('share')}
+            <UiIcon name="share" /> {t('share')}
           </button>
           <button className="btn btn--link btn--danger" onClick={() => onDelete(c)}>
             {t('delete')}
@@ -264,7 +271,7 @@ export function CoachForm({ initial, onSaved }: { initial?: ListedCoach | undefi
       >
         <header className="form-head">
           <button type="button" className="btn btn--ghost" onClick={() => goBack('/coaches')}>
-            ← {t('cancel')}
+            <UiIcon name="back" /> {t('cancel')}
           </button>
           <h2>{initial ? t('editCoach') : t('newCoach')}</h2>
           <button type="submit" className="btn btn--primary" disabled={busy || photoBusy}>
@@ -274,7 +281,10 @@ export function CoachForm({ initial, onSaved }: { initial?: ListedCoach | undefi
 
         <section className="coach-form-top">
           <button type="button" className="photo-add photo-add--round" onClick={() => fileInput.current?.click()} aria-label={t('coachPhoto')}>
-            {photo ? <Photo id={photo} thumb alt="" /> : <>📷<span>{t('coachPhoto')}</span></>}
+            {photo ? <Photo id={photo} thumb alt="" /> : <>
+                <UiIcon name="camera" size={28} />
+                <span>{t('coachPhoto')}</span>
+              </>}
           </button>
           <input
             ref={fileInput}

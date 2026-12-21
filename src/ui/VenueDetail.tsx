@@ -7,8 +7,9 @@ import { formatPhone, whatsappLink } from '../core/phone';
 import type { ListedCoach, ListedVenue, MetroStation } from '../core/types';
 import { useLang } from '../i18n';
 import { go, venueLink } from '../router';
-import { OpenBadge, Photo, PriceFact, SportChip, SportIcon, StatusBadge, UiIcon, formatDistance } from './bits';
+import { formatDistance, OpenBadge, Photo, PriceFact, SportChip, SportIcon, StatusBadge, UiIcon } from './bits';
 import { isFavorite, toggleFavorite } from '../core/favorites';
+import { FEATURE_ICON } from './uiIcons';
 import { SectionsView, TodayLine } from './SectionsView';
 
 interface Props {
@@ -60,7 +61,7 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
       <div className="sheet-handle" aria-hidden="true" />
       <div className="detail-top">
         <button className="btn btn--ghost" onClick={onClose}>
-          ← {t('back')}
+          <UiIcon name="back" /> {t('back')}
         </button>
         <div className="spacer" />
         <button
@@ -159,7 +160,9 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
       <dl className="facts">
         {station && (
           <div className="fact">
-            <dt>🚇</dt>
+            <dt>
+              <UiIcon name="metro" size={18} />
+            </dt>
             <dd>{t('metroNear', { name: stationName, dist: formatDistance(station.metres, t) })}</dd>
           </div>
         )}
@@ -195,7 +198,7 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
         <div className="chips">
           {FEATURES.filter((f) => v.features.includes(f.id)).map((f) => (
             <span key={f.id} className="chip chip--static">
-              {f.emoji} {f.names[lang]}
+              <UiIcon name={FEATURE_ICON[f.id] ?? 'check'} size={16} /> {f.names[lang]}
             </span>
           ))}
         </div>
@@ -224,7 +227,7 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
         <div className="lightbox" role="dialog" aria-modal="true" aria-label={name} onClick={() => setBig(undefined)}>
           <Photo id={big} thumb={false} alt={name} />
           <button ref={closeBtn} className="btn lightbox-close" aria-label={t('close')} onClick={() => setBig(undefined)}>
-            ✕
+            <UiIcon name="close" size={22} />
           </button>
         </div>,
           // On top of everything (the phone sheet sits under the top bar otherwise).

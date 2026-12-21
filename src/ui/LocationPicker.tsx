@@ -2,6 +2,7 @@ import L from 'leaflet';
 import { useEffect, useRef, useState } from 'react';
 import { BAKU_CENTER, inBaku } from '../core/geo';
 import { useLang } from '../i18n';
+import { UiIcon } from './bits';
 import { addBasemap, type Basemap } from './basemap';
 
 export type LatLng = { lat: number; lng: number };
@@ -105,11 +106,11 @@ export function LocationPicker({ value, onChange, photoGps, autoLocate }: Props)
     <div className="picker">
       <div className="picker-buttons">
         <button type="button" className="btn" onClick={locate} disabled={status === 'locating'}>
-          📍 {status === 'locating' ? t('locating') : t('locate')}
+          <UiIcon name="pin" /> {status === 'locating' ? t('locating') : t('locate')}
         </button>
         {photoGps && (
           <button type="button" className="btn" onClick={() => onChange(photoGps)}>
-            🖼 {t('fromPhoto')}
+            <UiIcon name="gallery" /> {t('fromPhoto')}
           </button>
         )}
         {accuracy !== undefined && <span className="muted">{t('accuracy', { m: accuracy })}</span>}

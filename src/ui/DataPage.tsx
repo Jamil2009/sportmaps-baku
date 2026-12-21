@@ -6,6 +6,7 @@ import { canPublishToRepo, exportDrafts, importDrafts, publishToRepo } from '../
 import type { Coach, Venue } from '../core/types';
 import { useLang } from '../i18n';
 import { goBack } from '../router';
+import { UiIcon } from './bits';
 import { onlineEnabled } from '../core/online';
 
 interface Props {
@@ -91,7 +92,7 @@ export function DataPage({ drafts, coachDrafts, published, publishedCoaches, osm
     <div className="page">
       <header className="form-head">
         <button className="btn btn--ghost" onClick={() => goBack('/')}>
-          ← {t('map')}
+          <UiIcon name="back" /> {t('map')}
         </button>
         <h2>{t('dataTitle')}</h2>
         <span />
@@ -108,14 +109,21 @@ export function DataPage({ drafts, coachDrafts, published, publishedCoaches, osm
           <ul className="draft-list">
             {drafts.map((v) => (
               <li key={v.id}>
-                {v.deleted ? '🗑 ' : '✎ '}
+                {v.deleted ? <UiIcon name="trash" size={15} /> : <UiIcon name="edit" size={15} />}{' '}
                 <a href={`#/v/${encodeURIComponent(v.id)}`}>{displayName(v, lang, t('unnamed'))}</a>
-                {v.photos.length ? ` · 📷 ${v.photos.length}` : ''}
+                {v.photos.length ? (
+                  <>
+                    {' · '}
+                    <UiIcon name="camera" size={14} /> {v.photos.length}
+                  </>
+                ) : (
+                  ''
+                )}
               </li>
             ))}
             {coachDrafts.map((c) => (
               <li key={c.id}>
-                {c.deleted ? '🗑 ' : '👤 '}
+                {c.deleted ? <UiIcon name="trash" size={15} /> : <UiIcon name="user" size={15} />}{' '}
                 <a href={`#/coach/${encodeURIComponent(c.id)}`}>{c.name}</a>
               </li>
             ))}
@@ -127,7 +135,7 @@ export function DataPage({ drafts, coachDrafts, published, publishedCoaches, osm
         {onlineEnabled && (
           <div>
             <a className="btn btn--primary" href="#/moderate">
-              🛡 {t('moderation')}
+              <UiIcon name="moderation" /> {t('moderation')}
               {pending > 0 && <span className="count count--alert">{pending}</span>}
             </a>
             <p className="hint">{t('publishOnlineHint')}</p>
@@ -135,25 +143,25 @@ export function DataPage({ drafts, coachDrafts, published, publishedCoaches, osm
         )}
         <div>
           <a className="btn btn--primary" href="#/batch">
-            📷 {t('batchOpen')}
+            <UiIcon name="camera" /> {t('batchOpen')}
           </a>
           <p className="hint">{t('batchHint')}</p>
         </div>
         <div>
           <a className="btn btn--primary" href="#/check">
-            ✓ {t('toCheck')}
+            <UiIcon name="done" /> {t('toCheck')}
           </a>
           <p className="hint">{t('toCheckHint')}</p>
         </div>
         <div>
           <button className="btn" disabled={busy || !total} onClick={() => void doExport()}>
-            📤 {t('exportDrafts')}
+            <UiIcon name="upload" /> {t('exportDrafts')}
           </button>
           <p className="hint">{t('exportHint')}</p>
         </div>
         <div>
           <button className="btn" disabled={busy} onClick={() => fileInput.current?.click()}>
-            📥 {t('importDrafts')}
+            <UiIcon name="download" /> {t('importDrafts')}
           </button>
           <input
             ref={fileInput}
@@ -169,7 +177,7 @@ export function DataPage({ drafts, coachDrafts, published, publishedCoaches, osm
         </div>
         <div>
           <button className="btn btn--primary" disabled={busy || !canPublish || !total} onClick={() => void doPublish()}>
-            🚀 {t('publish')}
+            <UiIcon name="publish" /> {t('publish')}
           </button>
           <p className="hint">{canPublish ? t('publishHint') : t('publishOnlyDev')}</p>
         </div>

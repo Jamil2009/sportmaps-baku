@@ -8,7 +8,7 @@ import { removePhoto, saveLocalVenue } from '../core/store';
 import type { DistrictShape, ListedVenue, SportId, Venue } from '../core/types';
 import { useLang } from '../i18n';
 import { goBack } from '../router';
-import { Photo, SportLabel, formatDistance } from './bits';
+import { formatDistance, Photo, SportLabel, UiIcon } from './bits';
 
 /**
  * "Walk with the camera": take photos of places with the phone's own camera (location on), then
@@ -176,15 +176,15 @@ export function BatchImport({ venues, districts, onDone }: Props) {
     <div className="page">
       <header className="form-head">
         <button className="btn btn--ghost" onClick={() => goBack('/data')}>
-          ← {t('data')}
+          <UiIcon name="back" /> {t('data')}
         </button>
-        <h2>📷 {t('batchTitle')}</h2>
+        <h2><UiIcon name="camera" size={22} /> {t('batchTitle')}</h2>
         <span />
       </header>
       <section>
         <p className="hint">{t('batchHint')}</p>
         <button className="btn btn--primary" onClick={() => input.current?.click()} disabled={!!progress}>
-          🖼 {groups.length ? t('batchMore') : t('batchPick')}
+          <UiIcon name="gallery" /> {groups.length ? t('batchMore') : t('batchPick')}
         </button>
         <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => void load(e.target.files).then(() => (e.target.value = ''))} />
         {progress && (
@@ -200,7 +200,7 @@ export function BatchImport({ venues, districts, onDone }: Props) {
         <section key={g.key} className="batch-group">
           <div className="batch-head">
             <strong>
-              {t('batchPlace', { n: i + 1 })} · {g.photos.length} 📷
+              {t('batchPlace', { n: i + 1 })} · {g.photos.length} <UiIcon name="camera" size={15} />
             </strong>
             <span className="muted">
               {g.address ?? `${g.lat.toFixed(5)}, ${g.lng.toFixed(5)}`}
@@ -217,7 +217,7 @@ export function BatchImport({ venues, districts, onDone }: Props) {
           {g.near && (
             <div className="segmented batch-choice">
               <button className={g.action === 'attach' ? 'on' : ''} onClick={() => update(g.key, { action: 'attach' })}>
-                ➕ {t('batchAttach', { name: displayName(g.near.v, lang, t('unnamed')), dist: formatDistance(g.near.d, t) })}
+                <UiIcon name="plus" /> {t('batchAttach', { name: displayName(g.near.v, lang, t('unnamed')), dist: formatDistance(g.near.d, t) })}
               </button>
               <button className={g.action === 'new' ? 'on' : ''} onClick={() => update(g.key, { action: 'new' })}>
                 🆕 {t('batchNew')}
@@ -254,7 +254,7 @@ export function BatchImport({ venues, districts, onDone }: Props) {
         <section>
           {needSport > 0 && <p className="hint">{t('batchNeedSport', { n: needSport })}</p>}
           <button className="btn btn--primary btn--wide" onClick={() => void saveAll()}>
-            ✓ {t('batchSave')}
+            <UiIcon name="check" /> {t('batchSave')}
           </button>
         </section>
       )}

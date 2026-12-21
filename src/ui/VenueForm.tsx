@@ -12,8 +12,9 @@ import { saveLocalVenue } from '../core/store';
 import { safeUrl } from '../core/validate';
 import type { DistrictId, DistrictShape, FeatureId, ListedCoach, ListedVenue, Section, Source, SportId, Venue, VenueKind } from '../core/types';
 import { useLang } from '../i18n';
-import { Photo, SportLabel, formatDistance } from './bits';
+import { formatDistance, Photo, SportLabel, UiIcon } from './bits';
 import { LocationPicker, type LatLng } from './LocationPicker';
+import { FEATURE_ICON } from './uiIcons';
 import { newSection, SectionsEditor } from './SectionsEditor';
 
 interface Props {
@@ -245,7 +246,7 @@ export function VenueForm({ initial, venues, coaches, districts, onSaved, onCanc
     >
       <header className="form-head">
         <button type="button" className="btn btn--ghost" onClick={cancel}>
-          ← {t('cancel')}
+          <UiIcon name="back" /> {t('cancel')}
         </button>
         <h2>{initial ? t('editTitle') : t('addTitle')}</h2>
         <button type="submit" className="btn btn--primary" disabled={busy || photoBusy}>
@@ -261,20 +262,20 @@ export function VenueForm({ initial, venues, coaches, districts, onSaved, onCanc
               <Photo id={id} thumb alt="" />
               {i === 0 && <span className="photo-cover">{t('coverPhoto')}</span>}
               <button type="button" className="photo-remove" aria-label={t('removePhoto')} onClick={() => setPhotos(photos.filter((p) => p !== id))}>
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
           ))}
           <button type="button" className="photo-add" onClick={() => cameraInput.current?.click()} disabled={photoBusy}>
-            📷
+            <UiIcon name="camera" size={26} />
             <span>{t('takePhoto')}</span>
           </button>
           <button type="button" className="photo-add" onClick={() => galleryInput.current?.click()} disabled={photoBusy}>
-            🖼
+            <UiIcon name="gallery" size={26} />
             <span>{t('choosePhotos')}</span>
           </button>
         </div>
-        {photoGps && <p className="hint">✓ {t('photoGpsUsed')}</p>}
+        {photoGps && <p className="hint"><UiIcon name="check" size={14} /> {t('photoGpsUsed')}</p>}
         <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void onPhotos(e.target.files).then(() => (e.target.value = ''))} />
         <input ref={galleryInput} type="file" accept="image/*" multiple hidden onChange={(e) => void onPhotos(e.target.files).then(() => (e.target.value = ''))} />
       </section>
@@ -333,7 +334,7 @@ export function VenueForm({ initial, venues, coaches, districts, onSaved, onCanc
 
       <section>
         <details className="smart">
-          <summary>✨ {t('smartPaste')}</summary>
+          <summary><UiIcon name="magic" size={18} /> {t('smartPaste')}</summary>
           <p className="hint">{t('smartPasteHint')}</p>
           <textarea rows={4} value={paste} onChange={(e) => setPaste(e.target.value)} />
           <button type="button" className="btn" onClick={applyPaste} disabled={!paste.trim()}>
@@ -464,7 +465,7 @@ export function VenueForm({ initial, venues, coaches, districts, onSaved, onCanc
                 aria-pressed={features.includes(f.id)}
                 onClick={() => setFeatures(toggle(features, f.id))}
               >
-                {f.emoji} {f.names[lang]}
+                <UiIcon name={FEATURE_ICON[f.id] ?? 'check'} size={16} /> {f.names[lang]}
               </button>
             ))}
           </div>
@@ -485,7 +486,7 @@ export function VenueForm({ initial, venues, coaches, districts, onSaved, onCanc
           </select>
         </label>
         <label className="check">
-          <input type="checkbox" checked={verifiedToday} onChange={(e) => setVerifiedToday(e.target.checked)} /> ✓ {t('verifiedToday')}
+          <input type="checkbox" checked={verifiedToday} onChange={(e) => setVerifiedToday(e.target.checked)} /> <UiIcon name="done" size={16} /> {t('verifiedToday')}
         </label>
       </section>
 

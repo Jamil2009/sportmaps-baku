@@ -2,7 +2,7 @@ import { SPORT_BY_ID } from '../core/catalog';
 import { isPriceStale } from '../core/price';
 import { formatDays, formatTime, todayStatus, weekday } from '../core/schedule';
 import type { Audience, ListedCoach, Section } from '../core/types';
-import { SportLabel } from './bits';
+import { SportLabel, UiIcon } from './bits';
 import { useLang, type Key } from '../i18n';
 
 const AUD_KEY: Record<Audience, Key> = { kids: 'audKids', adults: 'audAdults', women: 'audWomen' };
@@ -64,12 +64,12 @@ export function SectionsView({
               if (linked)
                 return (
                   <div className="section-coach">
-                    👤 {t('coach')}: <a href={`#/coach/${encodeURIComponent(linked.id)}`}>{linked.name}</a>
+                    <UiIcon name="user" size={15} /> {t('coach')}: <a href={`#/coach/${encodeURIComponent(linked.id)}`}>{linked.name}</a>
                   </div>
                 );
               return s.coach ? (
                 <div className="section-coach">
-                  👤 {t('coach')}: {s.coach}
+                  <UiIcon name="user" size={15} /> {t('coach')}: {s.coach}
                 </div>
               ) : null;
             })()}
@@ -96,5 +96,6 @@ export function TodayLine({ sections }: { sections: Section[] | undefined }) {
     );
   }
   const n = status.next!;
-  return <span className="today-line">🕒 {t('nextToday', { time: n.session.start, what: name(n.sport) })}</span>;
+  return <span className="today-line">
+      <UiIcon name="clock" size={14} /> {t('nextToday', { time: n.session.start, what: name(n.sport) })}</span>;
 }

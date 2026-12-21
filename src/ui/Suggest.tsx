@@ -9,7 +9,7 @@ import { priceSigns } from '../core/price';
 import type { DistrictShape, ListedVenue, SportId, VenueKind } from '../core/types';
 import { useLang } from '../i18n';
 import { goBack } from '../router';
-import { SportLabel, formatDistance } from './bits';
+import { formatDistance, SportLabel, UiIcon } from './bits';
 import { LocationPicker, type LatLng } from './LocationPicker';
 
 /**
@@ -148,7 +148,7 @@ export function Suggest({ venues, districts }: { venues: ListedVenue[]; district
     return (
       <div className="page">
         <section className="suggest-done">
-          <div className="empty-icon">🙌</div>
+          <div className="empty-icon"><UiIcon name="thanks" size={44} /></div>
           <h2>{t('suggestThanks')}</h2>
           <p>{t('suggestThanksText')}</p>
           <button className="btn btn--primary" onClick={() => goBack('/')}>
@@ -169,7 +169,7 @@ export function Suggest({ venues, districts }: { venues: ListedVenue[]; district
       >
         <header className="form-head">
           <button type="button" className="btn btn--ghost" onClick={() => goBack('/')}>
-            ← {t('cancel')}
+            <UiIcon name="back" /> {t('cancel')}
           </button>
           <h2>{t('suggestTitle')}</h2>
           <span />
@@ -193,18 +193,18 @@ export function Suggest({ venues, districts }: { venues: ListedVenue[]; district
                     setShots(shots.filter((_, k) => k !== i));
                   }}
                 >
-                  ✕
+                  <UiIcon name="close" />
                 </button>
               </div>
             ))}
             {shots.length < MAX_PHOTOS && (
               <>
                 <button type="button" className="photo-add" onClick={() => cameraInput.current?.click()}>
-                  📷
+                  <UiIcon name="camera" size={26} />
                   <span>{t('takePhoto')}</span>
                 </button>
                 <button type="button" className="photo-add" onClick={() => fileInput.current?.click()}>
-                  🖼
+                  <UiIcon name="gallery" size={26} />
                   <span>{t('choosePhotos')}</span>
                 </button>
               </>
@@ -328,7 +328,7 @@ export function Suggest({ venues, districts }: { venues: ListedVenue[]; district
         {error && <p className="error">{error}</p>}
         {busy && <p className="note">{busy}</p>}
         <button type="submit" className="btn btn--primary btn--wide" disabled={!!busy}>
-          📨 {t('suggestSend')}
+          <UiIcon name="send" /> {t('suggestSend')}
         </button>
       </form>
     </div>

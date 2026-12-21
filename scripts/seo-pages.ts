@@ -20,7 +20,7 @@ import { allSports, formatDays, formatTime } from '../src/core/schedule';
 import type { DistrictId, Lang, MetroStation, SportId, Venue } from '../src/core/types';
 import { cleanVenues } from '../src/core/validate';
 import { sportSvg } from '../src/core/sportIcons';
-import { UI_ICONS, type UiIconName } from '../src/ui/uiIcons';
+import { FEATURE_ICON, UI_ICONS, type UiIconName } from '../src/ui/uiIcons';
 
 /** A sport icon in the sport's colour (chips, lists). */
 const sIco = (id: SportId, size = 18) => `<span class="si" style="color:${SPORT_BY_ID[id].color}">${sportSvg(id, size)}</span>`;
@@ -331,7 +331,7 @@ function placePage(v: Item, lang: Lang, all: Item[], metro: MetroStation[]): str
     facts.push(['Instagram', `<a href="https://instagram.com/${esc(enc(ig))}" rel="nofollow noopener">@${esc(ig)}</a>`]);
   }
   const feats = (v.features ?? []).map((f) => FEATURES.find((x) => x.id === f)).filter((f) => !!f);
-  if (feats.length) facts.push([W.features[lang], esc(feats.map((f) => `${f.emoji} ${f.names[lang]}`).join(', '))]);
+  if (feats.length) facts.push([W.features[lang], feats.map((f) => `${uIco(FEATURE_ICON[f.id] ?? 'check')} ${esc(f.names[lang])}`).join(' · ')]);
 
   const classes = (v.sections ?? [])
     .map((s) => {

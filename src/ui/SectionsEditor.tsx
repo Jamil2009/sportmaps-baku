@@ -2,6 +2,7 @@ import { SPORT_BY_ID, SPORTS } from '../core/catalog';
 import { newId } from '../core/photos';
 import { dayNames } from '../core/schedule';
 import type { Audience, ListedCoach, Section, Session, SportId } from '../core/types';
+import { UiIcon } from './bits';
 import { useLang, type Key } from '../i18n';
 
 const AUDIENCES: [Audience, Key][] = [
@@ -82,7 +83,7 @@ export function SectionsEditor({ sections, sports, coaches, onChange }: Props) {
                 }}
               />
               {s.coachId ? (
-                <small className="hint">✓ {t('coachLinked')}</small>
+                <small className="hint"><UiIcon name="check" size={14} /> {t('coachLinked')}</small>
               ) : coaches.length > 0 ? (
                 <small className="hint">{t('coachLinkHint')}</small>
               ) : null}
@@ -143,7 +144,7 @@ export function SectionsEditor({ sections, sports, coaches, onChange }: Props) {
                   title={t('removeTime')}
                   onClick={() => update(i, { sessions: s.sessions.filter((_, k) => k !== j) })}
                 >
-                  ✕
+                  <UiIcon name="close" />
                 </button>
               </div>
             </div>

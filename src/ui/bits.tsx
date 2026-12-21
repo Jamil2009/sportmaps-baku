@@ -78,11 +78,15 @@ export const formatDistance = (metres: number, t: T) => {
 
 export function StatusBadge({ v }: { v: ListedVenue }) {
   const { t, lang } = useLang();
-  if (v.status === 'draft') return <span className="badge badge--draft">✎ {t('draft')}</span>;
+  if (v.status === 'draft') return (
+      <span className="badge badge--draft">
+        <UiIcon name="edit" size={13} /> {t('draft')}
+      </span>
+    );
   if (v.verifiedAt)
     return (
       <span className="badge badge--ok">
-        ✓ {t('verified', { date: new Date(v.verifiedAt).toLocaleDateString(lang === 'zh' ? 'zh-CN' : lang) })}
+        <UiIcon name="check" size={13} /> {t('verified', { date: new Date(v.verifiedAt).toLocaleDateString(lang === 'zh' ? 'zh-CN' : lang) })}
       </span>
     );
   return (

@@ -87,7 +87,7 @@ export function NearBar({ near, radius, metro, onNear, onRadius, onError }: Prop
           ))}
         </select>
         <button className="btn btn--ghost btn--small" aria-label={t('clearNear')} title={t('clearNear')} onClick={() => onNear(undefined)}>
-          ✕
+          <UiIcon name="close" />
         </button>
       </div>
     );

@@ -18,7 +18,7 @@ import type { ListedVenue, SportId, Venue, VenueKind } from '../core/types';
 import { cleanVenue } from '../core/validate';
 import { useLang } from '../i18n';
 import { goBack } from '../router';
-import { SportLabel, formatDistance } from './bits';
+import { formatDistance, SportLabel, UiIcon } from './bits';
 
 /**
  * Moderation: suggestions from visitors wait here. The moderator sees the photos, nearby places
@@ -63,9 +63,9 @@ export function Moderate({ venues, drafts, onChanged }: { venues: ListedVenue[];
     <div className="page">
       <header className="form-head">
         <button className="btn btn--ghost" onClick={() => goBack('/data')}>
-          ← {t('data')}
+          <UiIcon name="back" /> {t('data')}
         </button>
-        <h2>🛡 {t('moderation')}</h2>
+        <h2><UiIcon name="moderation" size={22} /> {t('moderation')}</h2>
         {who ? (
           <button className="btn btn--ghost btn--small" onClick={() => void signOut().then(refresh)}>
             {t('signOut')}
@@ -119,7 +119,7 @@ export function Moderate({ venues, drafts, onChanged }: { venues: ListedVenue[];
                   })
                 }
               >
-                🚀 {t('publishOnline', { n: drafts })}
+                <UiIcon name="publish" /> {t('publishOnline', { n: drafts })}
               </button>
               <p className="hint">{t('publishOnlineHint')}</p>
             </div>
@@ -127,7 +127,7 @@ export function Moderate({ venues, drafts, onChanged }: { venues: ListedVenue[];
           </section>
           {list?.length === 0 && (
             <section className="empty">
-              <div className="empty-icon">✅</div>
+              <div className="empty-icon"><UiIcon name="done" size={40} /></div>
               <p>{t('noPending')}</p>
             </section>
           )}
@@ -308,7 +308,7 @@ function ReviewCard({
       </dl>
       <div className="check-actions">
         <button className="btn btn--primary" disabled={busy || !name.trim() || !sports.length} onClick={approve}>
-          ✓ {t('approve')} ({keep.length} 📷)
+          <UiIcon name="check" /> {t('approve')} ({keep.length} <UiIcon name="camera" size={15} />)
         </button>
         <button
           className="btn btn--ghost btn--danger"
@@ -318,7 +318,7 @@ function ReviewCard({
             if (reason !== null) onReject(reason);
           }}
         >
-          ✕ {t('reject')}
+          <UiIcon name="close" /> {t('reject')}
         </button>
       </div>
     </section>

@@ -5,7 +5,7 @@ import { distance } from '../core/geo';
 import type { ListedCoach, ListedVenue, SportId } from '../core/types';
 import { useLang } from '../i18n';
 import { go, goBack, catalogLink } from '../router';
-import { SportIcon, formatDistance } from './bits';
+import { formatDistance, SportIcon, UiIcon } from './bits';
 import { RADII, type Near } from './NearBar';
 
 const PAGE = 50;
@@ -37,9 +37,9 @@ export function CheckList({
     <div className="page">
       <header className="form-head">
         <button className="btn btn--ghost" onClick={() => goBack('/data')}>
-          ← {t('data')}
+          <UiIcon name="back" /> {t('data')}
         </button>
-        <h2>✓ {t('toCheck')}</h2>
+        <h2><UiIcon name="done" size={22} /> {t('toCheck')}</h2>
         <span />
       </header>
       <section>
@@ -47,12 +47,12 @@ export function CheckList({
         {!near ? (
           <p className="warn">
             {t('setPointFirst')}{' '}
-            <a href="#/">{t('map')} →</a>
+            <a href="#/">{t('map')} <UiIcon name="next" size={16} /></a>
           </p>
         ) : (
           <>
             <div className="check-head">
-              <strong>📍 {near.label ?? t('myLocation')}</strong>
+              <strong><UiIcon name="pin" size={16} /> {near.label ?? t('myLocation')}</strong>
               <select value={radius} aria-label={t('radius')} onChange={(e) => setRadius(Number(e.target.value))}>
                 {RADII.map((r) => (
                   <option key={r} value={r}>
@@ -81,10 +81,10 @@ export function CheckList({
                   </div>
                   <div className="check-actions">
                     <a className="btn btn--small" href={`https://www.google.com/maps/dir/?api=1&destination=${v.lat},${v.lng}`} target="_blank" rel="noopener noreferrer">
-                      🧭 {t('route')}
+                      <UiIcon name="route" /> {t('route')}
                     </a>
                     <button className="btn btn--small btn--primary" onClick={() => go(`/edit/${encodeURIComponent(v.id)}`)}>
-                      ✓ {t('checkIt')}
+                      <UiIcon name="check" /> {t('checkIt')}
                     </button>
                     <button className="btn btn--small btn--ghost btn--danger" onClick={() => onHide(v)}>
                       {t('hide')}
@@ -159,7 +159,7 @@ export function AboutPage({ venues, coaches }: { venues: ListedVenue[]; coaches:
     <div className="page">
       <header className="form-head">
         <button className="btn btn--ghost" onClick={() => goBack('/')}>
-          ← {t('map')}
+          <UiIcon name="back" /> {t('map')}
         </button>
         <h2>{t('about')}</h2>
         <span />
@@ -171,7 +171,7 @@ export function AboutPage({ venues, coaches }: { venues: ListedVenue[]; coaches:
         <p>{t('aboutText')}</p>
         {import.meta.env.PROD && (
           <p>
-            <a href={catalogLink(lang)}>📋 {t('catalog')}</a>
+            <a href={catalogLink(lang)}><UiIcon name="catalog" size={16} /> {t('catalog')}</a>
           </p>
         )}
         <div className="stats">
@@ -186,9 +186,9 @@ export function AboutPage({ venues, coaches }: { venues: ListedVenue[]; coaches:
         <Bars rows={byDistrict} />
         <h3>{t('bySport')}</h3>
         <Bars rows={bySport} />
-        <p className="muted">🔒 {t('privacyNote')}</p>
+        <p className="muted"><UiIcon name="lock" size={16} /> {t('privacyNote')}</p>
         <p className="muted">
-          🗺 {t('dataSources')} ·{' '}
+          <UiIcon name="map" size={16} /> {t('dataSources')} ·{' '}
           <a href="https://github.com/Jamil2009/sportmaps-baku" target="_blank" rel="noopener noreferrer">
             {t('sourceCode')}
           </a>

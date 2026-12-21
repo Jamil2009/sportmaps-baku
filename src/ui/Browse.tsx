@@ -121,7 +121,7 @@ export function FilterBar({ filters, setFilters }: { filters: Filters; setFilter
           </select>
           <label className="check">
             <input type="checkbox" checked={filters.verified} onChange={(e) => setFilters({ ...filters, verified: e.target.checked })} />
-            ✓ {t('onlyVerified')}
+            <UiIcon name="done" size={16} /> {t('onlyVerified')}
           </label>
           <select
             value={filters.price}
@@ -138,7 +138,7 @@ export function FilterBar({ filters, setFilters }: { filters: Filters; setFilter
           </select>
           <label className="check">
             <input type="checkbox" checked={filters.openNow} onChange={(e) => setFilters({ ...filters, openNow: e.target.checked })} />
-            🟢 {t('filterOpen')}
+            <UiIcon name="clock" size={16} /> {t('filterOpen')}
           </label>
           <label className="check">
             <input type="checkbox" checked={filters.favorites} onChange={(e) => setFilters({ ...filters, favorites: e.target.checked })} />
@@ -146,11 +146,11 @@ export function FilterBar({ filters, setFilters }: { filters: Filters; setFilter
           </label>
           <label className="check">
             <input type="checkbox" checked={filters.today} onChange={(e) => setFilters({ ...filters, today: e.target.checked })} />
-            🕒 {t('filterToday')}
+            <UiIcon name="clock" size={16} /> {t('filterToday')}
           </label>
           <label className="check">
             <input type="checkbox" checked={filters.kids} onChange={(e) => setFilters({ ...filters, kids: e.target.checked })} />
-            🧒 {t('filterKids')}
+            <UiIcon name="kid" size={16} /> {t('filterKids')}
           </label>
           <label className="check">
             <input type="checkbox" checked={filters.osm} onChange={(e) => setFilters({ ...filters, osm: e.target.checked })} />
@@ -217,7 +217,12 @@ export function VenueList({
           <div className="card-body">
             <div className="card-title">
               <span>
-                {isFavorite(v.id) && <span className="fav-star" aria-label={t('favorited')}>★ </span>}
+                {isFavorite(v.id) && (
+                  <span className="fav-star">
+                    <UiIcon name="starFilled" size={14} />
+                    <span className="sr-only">{t('favorited')}</span>{' '}
+                  </span>
+                )}
                 {displayName(v, lang, t('unnamed'))}
               </span>
               {d !== undefined && <span className="card-dist">{formatDistance(d, t)}</span>}
@@ -247,7 +252,7 @@ export function VenueList({
       {/* Plain pages by sport and district: also how search engines find every place. */}
       {import.meta.env.PROD && (
         <a className="catalog-link" href={catalogLink(lang)}>
-          📋 {t('catalog')}
+          <UiIcon name="catalog" size={16} /> {t('catalog')}
         </a>
       )}
     </div>

@@ -256,10 +256,10 @@ export function App() {
   if (!data && loadFailed)
     page = (
       <div className="empty" role="alert">
-        <div className="empty-icon">📡</div>
+        <div className="empty-icon"><UiIcon name="offline" size={40} /></div>
         <p>{t('error', { msg: t('offline') })}</p>
         <button className="btn btn--primary" onClick={() => void reload(true)}>
-          ↻ {t('retry')}
+          <UiIcon name="retry" /> {t('retry')}
         </button>
       </div>
     );
