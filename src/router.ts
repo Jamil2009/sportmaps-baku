@@ -62,7 +62,18 @@ export const goBack = (fallback: string) => {
   else replaceRoute(fallback);
 };
 
-export const venueLink = (id: string) => `${location.origin}${location.pathname}#/v/${encodeURIComponent(id)}`;
+/**
+ * The link to share for a place. On the published site that is the place's own page (built by
+ * scripts/seo-pages.ts), so WhatsApp/Telegram show its name and photo and Google can find it;
+ * a place too new for a page yet is sent on to the app by 404.html. In development: the app link.
+ */
+export const venueLink = (id: string, lang: string) =>
+  import.meta.env.PROD
+    ? new URL(`${lang}/v/${encodeURIComponent(id)}/`, location.origin + location.pathname).href
+    : `${location.origin}${location.pathname}#/v/${encodeURIComponent(id)}`;
+
+/** The list pages for search engines and people without the map ("all places", by sport). */
+export const catalogLink = (lang: string) => new URL(`${lang}/`, location.origin + location.pathname).href;
 
 export function useRoute(): Route {
   const [route, setRoute] = useState(() => parseHash(location.hash));

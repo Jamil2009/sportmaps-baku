@@ -17,12 +17,13 @@
   "scripts": {
     "dev": "vite",
     "phone": "vite --host --mode phone",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && tsx scripts/seo-pages.ts",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test": "vitest run",
     "check": "npm run typecheck && npm run test",
-    "osm": "tsx scripts/osm-import.ts"
+    "osm": "tsx scripts/osm-import.ts",
+    "pages": "tsx scripts/seo-pages.ts"
   },
   "dependencies": {
     "@maplibre/maplibre-gl-leaflet": "^0.1.4",

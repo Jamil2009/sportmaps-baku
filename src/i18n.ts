@@ -273,6 +273,7 @@ const en = {
   how3: 'On the computer: "Write to repository", then git commit and push — the place is on the site.',
   osmCredit: '© OpenStreetMap contributors',
   error: 'Error: {msg}',
+  catalog: 'All places as a list',
   offline: 'no connection and no saved copy yet',
   retry: 'Try again',
   loading: 'Loading…',
@@ -557,6 +558,7 @@ const ru: Dict = {
   how3: 'На компьютере: «Записать в репозиторий», потом git commit и push — место появится на сайте.',
   osmCredit: '© участники OpenStreetMap',
   error: 'Ошибка: {msg}',
+  catalog: 'Все места списком',
   offline: 'нет интернета, а сохранённой копии ещё нет',
   retry: 'Повторить',
   loading: 'Загрузка…',
@@ -838,6 +840,7 @@ const az: Dict = {
   how3: 'Kompüterdə: «Repozitoriyaya yaz», sonra git commit və push — yer sayta çıxır.',
   osmCredit: '© OpenStreetMap iştirakçıları',
   error: 'Xəta: {msg}',
+  catalog: 'Bütün yerlər siyahı ilə',
   offline: 'internet yoxdur, saxlanmış nüsxə də hələ yoxdur',
   retry: 'Yenidən cəhd et',
   loading: 'Yüklənir…',
@@ -1117,6 +1120,7 @@ const zh: Dict = {
   how3: '在电脑上：“写入代码仓库”，然后 git commit 和 push — 场地就会出现在网站上。',
   osmCredit: '© OpenStreetMap 贡献者',
   error: '错误：{msg}',
+  catalog: '全部场地列表',
   offline: '没有网络，也还没有离线副本',
   retry: '重试',
   loading: '加载中…',
@@ -1136,6 +1140,12 @@ export const LANGS: { id: Lang; label: string }[] = [
 ];
 
 export function initialLang(): Lang {
+  // A link from a place page (…/?lang=ru#/v/…) opens the app in that page's language.
+  const fromLink = new URLSearchParams(location.search).get('lang');
+  if (fromLink === 'az' || fromLink === 'ru' || fromLink === 'en' || fromLink === 'zh') {
+    localStorage.setItem('lang', fromLink);
+    return fromLink;
+  }
   const saved = localStorage.getItem('lang');
   if (saved === 'az' || saved === 'ru' || saved === 'en' || saved === 'zh') return saved;
   const nav = navigator.language.slice(0, 2);

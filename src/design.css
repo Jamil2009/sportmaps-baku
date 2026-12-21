@@ -787,3 +787,12 @@ textarea:not([data-plain]) {
 .near-form input {
   border: 1px solid var(--field);
 }
+
+/* Link to the plain list pages, under the venue list. */
+.catalog-link {
+  display: block;
+  margin: 12px 4px 20px;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}

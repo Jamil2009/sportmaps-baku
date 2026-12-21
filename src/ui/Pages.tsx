@@ -4,7 +4,7 @@ import { displayName } from '../core/data';
 import { distance } from '../core/geo';
 import type { ListedCoach, ListedVenue } from '../core/types';
 import { useLang } from '../i18n';
-import { go, goBack } from '../router';
+import { go, goBack, catalogLink } from '../router';
 import { formatDistance } from './bits';
 import { RADII, type Near } from './NearBar';
 
@@ -165,6 +165,11 @@ export function AboutPage({ venues, coaches }: { venues: ListedVenue[]; coaches:
           <img src="./icon.svg" alt="" width={40} height={40} /> {t('aboutTitle')}
         </h1>
         <p>{t('aboutText')}</p>
+        {import.meta.env.PROD && (
+          <p>
+            <a href={catalogLink(lang)}>📋 {t('catalog')}</a>
+          </p>
+        )}
         <div className="stats">
           {stats.map(([label, n]) => (
             <div key={label} className="stat">

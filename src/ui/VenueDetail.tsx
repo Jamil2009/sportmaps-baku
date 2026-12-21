@@ -30,7 +30,7 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
   const stationName = station ? (lang === 'ru' ? station.station.ru : lang === 'az' ? undefined : station.station.en) ?? station.station.name : '';
   const kind = KINDS.find((k) => k.id === v.kind)?.names[lang];
 
-  const share = () => onShare(venueLink(v.id), name);
+  const share = () => onShare(venueLink(v.id, lang), name);
 
   const titleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {

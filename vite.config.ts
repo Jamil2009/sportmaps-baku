@@ -1,6 +1,7 @@
 import basicSsl from '@vitejs/plugin-basic-ssl';
 import react from '@vitejs/plugin-react';
 import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import type { IncomingMessage } from 'node:http';
 import path from 'node:path';
@@ -34,6 +35,26 @@ const contentSecurityPolicy = (): Plugin => ({
       '<meta charset="UTF-8" />',
       `<meta charset="UTF-8" />
     <meta http-equiv="Content-Security-Policy" content="${CSP}" />`,
+    ),
+});
+
+/** Link-preview and search tags for the app's home page (absolute URLs, as scrapers need). */
+const SITE = (process.env.SITE_URL || (JSON.parse(readFileSync('package.json', 'utf8')) as { homepage: string }).homepage).replace(/\/?$/, '/');
+const seoHead = (): Plugin => ({
+  name: 'sportmaps-seo-head',
+  apply: 'build',
+  transformIndexHtml: (html) =>
+    html.replace(
+      '</head>',
+      `  <link rel="canonical" href="${SITE}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="SportMaps Baku" />
+    <meta property="og:title" content="SportMaps Baku — Bakının idman yerləri · Спортивные места Баку" />
+    <meta property="og:description" content="Futbol meydançaları, boks, güləş, fitnes zalları və üzgüçülük — bir xəritədə. Футбольные поля, бокс, борьба, залы и бассейны Баку на одной карте." />
+    <meta property="og:url" content="${SITE}" />
+    <meta property="og:image" content="${SITE}og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>`,
     ),
 });
 
@@ -174,7 +195,7 @@ const publishToRepo = (): Plugin => ({
 export default defineConfig(({ mode }) => ({
   // Relative base: works on GitHub Pages under /sportmaps-baku/ and on a custom domain.
   base: './',
-  plugins: [react(), contentSecurityPolicy(), publishToRepo(), ...(mode === 'phone' ? [basicSsl()] : [])],
+  plugins: [react(), contentSecurityPolicy(), seoHead(), publishToRepo(), ...(mode === 'phone' ? [basicSsl()] : [])],
   define: { __BUILD_ID__: JSON.stringify(Date.now().toString(36)) },
   build: { target: 'es2022' },
   test: { environment: 'node', include: ['src/**/*.test.ts'] },

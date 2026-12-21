@@ -10,6 +10,7 @@ import { openStatus } from '../core/hours';
 import { fitsPrice, priceSigns } from '../core/price';
 import { isFavorite } from '../core/favorites';
 import { TodayLine } from './SectionsView';
+import { catalogLink } from '../router';
 import { hasTrainingToday, isForKids } from '../core/schedule';
 
 export interface Filters {
@@ -240,6 +241,12 @@ export function VenueList({
         <button className="btn btn--ghost btn--wide" onClick={() => setLimit(limit + PAGE)}>
           {t('showMore')}
         </button>
+      )}
+      {/* Plain pages by sport and district: also how search engines find every place. */}
+      {import.meta.env.PROD && (
+        <a className="catalog-link" href={catalogLink(lang)}>
+          📋 {t('catalog')}
+        </a>
       )}
     </div>
   );
