@@ -1,83 +1,64 @@
 # SportMaps Baku
 
-Карта и справочник спортивных мест Баку: футбольные поля и стадионы, баскетбольные площадки, залы бокса, ММА, борьбы, дзюдо и другие. У каждого места есть фото, адрес, контакты, Instagram и отметка «✓ проверено лично» с датой.
+**A map and directory of sports venues in Baku**: football pitches and stadiums, courts, gyms, and boxing, MMA, wrestling, judo and swimming clubs. Each place has its address, nearest metro station, opening hours, price level, phone, classes with their weekly schedule, and a "✓ checked in person" mark with a date.
 
-**Сайт:** https://jamil2009.github.io/sportmaps-baku/
+**Live:** https://jamil2009.github.io/sportmaps-baku/ · Interface in Azerbaijani, Russian, English and Chinese · [Русская версия README](README.ru.md)
 
-*A map of sports venues in Baku — pitches, courts, boxing / MMA / wrestling gyms — with photos, contacts and in-person verification. UI in Azerbaijani, Russian, English and Chinese.*
+![SportMaps Baku on a desktop](docs/screenshots/desktop.jpg)
 
-## Что умеет
+![On a phone: the map, a place, "Suggest a place", the dark theme](docs/screenshots/phones.jpg)
 
-- **Карта** с группировкой точек. Цвет метки показывает вид спорта, галочка — место проверено лично.
-- **«Найти рядом»**: по GPS или по введённому адресу, станции метро или посёлку. Список отсортирован по расстоянию, можно выбрать радиус 1/3/5/10 км, круг рисуется на карте. Точка запоминается только на устройстве.
-- **Поиск и фильтры**: вид спорта, район Баку (все 12), тип места, только проверенные, бесплатные, «тренировка сегодня», «для детей», «открыто сейчас», «избранное».
-- **Открыто сейчас**: по часам работы («Открыто до 22:00», «Закрыто · откроется в 09:00»). Понимает формат OpenStreetMap (`Mo-Sa 08:00-21:30; Su 10:00-17:30`, `24/7`) и обычный текст на русском, азербайджанском и английском (`Пн-Сб 09:00-22:00`, `Hər gün 07:00–23:00`).
-- **Цены — честно**: уровень цены (₼ недорого · ₼₼ средне · ₼₼₼ дорого · бесплатно) и фильтр по нему; точная цена, только если её назвали, с «≈» и месяцем, когда записана; через полгода она серая с пометкой «давно не обновлялось» и напоминанием уточнить по телефону.
-- **Избранное**: ★ в карточке места, хранится только на устройстве.
-  Поиск понимает и кириллицу, и латиницу: «Ясамал» = «Yasamal», «бокс» = «Boks».
-- **Секции**: у одного места может быть несколько секций (тренажёрный зал + бокс + борьба). У каждой секции своя цена, возраст, для кого, тренер и расписание по дням. Место находится по каждой своей секции, в списке видно «● Сейчас: Бокс, до 20:30» или «🕒 Сегодня 19:00».
-- **Тренеры**: страница тренера с фото, стажем, достижениями, контактами и всеми залами, где он ведёт. Тренер привязывается к секции по имени, поиск по карте находит зал по имени тренера.
-- **«Фото с прогулки»**: фотографируешь залы обычной камерой (геолокация включена), потом выбираешь все фото разом — снимки из одной точки становятся одним местом, точка, улица, район и дата проверки заполняются сами; если рядом уже есть место, фото можно добавить к нему.
-- **Дизайн**: светлая и тёмная тема (по настройке телефона), нижнее меню на телефоне, метки-капли на карте, крупные кнопки в карточке места.
-- **«Надо проверить»**: рабочий список для выходов — непроверенные места рядом с выбранной точкой, ближайшие первыми, с прогрессом и кнопками «Маршрут», «Проверить», «Скрыть».
-- **«О проекте»**: описание и живая статистика — сколько мест, сколько проверено, по районам и видам спорта.
-- **Карточка места**: фото, ближайшее метро с расстоянием, адрес, ориентир, часы, цена, удобства.
-  Кнопки «Позвонить», WhatsApp, Instagram, «Маршрут» и «Поделиться».
-- **Добавление с телефона на месте**: фото с камеры, GPS (берётся лучшая точность за несколько секунд),
-  район определяется по границам без интернета, улица — через OpenStreetMap (Nominatim).
-  Если в фото сохранились координаты (EXIF), они тоже используются.
-- **Умная вставка**: вставь описание из Instagram, ссылку Google Maps / Yandex / 2GIS или любой текст —
-  телефон (+994…), WhatsApp, Instagram, часы, цена, координаты и виды спорта заполнятся сами. Строки вроде «Пн, Ср, Пт 19:00–20:30» превращаются в расписание секции, а «Режим работы: Пн-Сб 09:00-22:00» — в часы работы.
-  Ничего не скачивается с Instagram или Google: разбирается только текст, который ты вставил сам.
-- **Проверка дублей**: если в радиусе 70 м уже есть место, форма предупредит.
-- **Работает без интернета**: черновики и фото хранятся на устройстве (IndexedDB).
-- **Приватность**: фото пережимаются перед сохранением, поэтому из них удаляются GPS, время съёмки и модель телефона. Аккаунтов и трекинга нет.
-- **4 языка**: azərbaycanca, русский, English, 中文.
+## Why
 
-## Откуда данные
+In Baku it is hard to answer a simple question: *where can I train near me, and when?* Many gyms and pitches are not on online maps, or show outdated phone numbers and hours. Classes are often announced only on Instagram. This project puts the places on one map and keeps them honest:
 
-| Файл | Что внутри |
+- every place shows whether it was **checked in person**, and when;
+- prices are shown as a **level** (₼ / ₼₼ / ₼₼₼ / free). An exact price appears only when someone reported it, marked "≈" with the month it was noted, and it turns grey after six months.
+
+## What it does
+
+- **Map of 681 places** with clusters, coloured pins by sport, and light and dark themes that follow the phone. The base map is a sharp **vector map** whose labels follow the interface language: "Баку", "Bakı" or "巴库".
+- **"Near me"**: by GPS, or by typing an address, metro station or settlement, with a radius of 1/3/5/10 km. The chosen point is stored only on the device.
+- **Search and filters**: sport, all 12 districts, kind of place, checked only, price, "training today", "for kids", "open now", saved places. Search works across the Latin and Cyrillic alphabets, so "Ясамал" finds "Yasamal".
+- **Open now**: works out "Open until 22:00" or "Closed · opens at 09:00" from opening hours. These can be in OpenStreetMap syntax (`Mo-Sa 08:00-21:30`) or plain Azerbaijani, Russian or English text (`Hər gün 07:00–23:00`, `Пн-Сб 09:00-22:00`).
+- **Classes and coaches**: one place can have several classes (gym + boxing + wrestling). Each class has its own price, ages, coach and weekly schedule, and the list shows "● Now: Boxing, until 20:30".
+- **Adding places on site**: photo from the camera and GPS, then the district (worked out offline from its borders) and the street.
+  - **Smart paste**: paste an Instagram bio or a map link, and the phone, WhatsApp, hours, price, coordinates and schedule fill themselves in.
+  - **"Photos from a walk"**: photos taken at the same spot become one place.
+- **"Suggest a place"** for visitors (name, location and at least 4 photos). Suggestions go to a **moderation** panel. The moderator gets a Telegram message, keeps or drops each photo, edits the text and approves, and the place appears on the map at once.
+- **A page of its own for every named place** (259 places × 4 languages), plus lists such as "Boxing — Yasamal", for search engines and link previews. Shared links show the place's name and photo in WhatsApp and Telegram.
+- **Works offline** after the first visit. Drafts and photos are kept on the device.
+
+![Generated pages for search engines and link previews, and the app in Chinese](docs/screenshots/pages.jpg)
+
+## How it works
+
+| Part | How |
 |---|---|
-| `public/data/venues.json` + `public/data/photos/` | **Твои** места: добавленные, проверенные, исправленные. |
-| `public/data/coaches.json` | Тренеры (фото тоже в `public/data/photos/`). |
-| `public/data/osm-venues.json` | Стартовые ~665 мест из OpenStreetMap, помечены «не проверено». |
-| `public/data/districts.json` | Границы 12 районов Баку (упрощённые). |
-| `public/data/metro.json` | Станции метро. |
+| App | React 19 + TypeScript, Vite. Hash routes. Pages a visit rarely needs load on demand. |
+| Map | Leaflet for pins and clusters (supercluster), with a MapLibre GL vector base map from OpenFreeMap underneath. Markers are reused between redraws. The map library is fetched in parallel with the data. Without WebGL the map falls back to plain pins. |
+| Data | Plain JSON files in the repo: 665 imported OpenStreetMap places (ODbL), checked places, coaches, district borders and metro stations. Places approved online come from Supabase. Layers merge in order: imported → published → online → this device's drafts. "Tombstones" hide places. |
+| Online part | Supabase (Postgres, storage, auth). Row-level security decides who can do what:<br>• visitors may only *insert* a suggestion and upload photos into a pending folder;<br>• only moderators can read suggestions and publish.<br>A database trigger sends the Telegram alert; the bot token lives in Supabase Vault. |
+| Anti-spam | Limits per sender (3 suggestions per 10 minutes, 15 waiting). The sender is a salted SHA-256 of the IP from Cloudflare's header. The address itself is never stored, and the hash is wiped after review.<br>Upload rules: only `pending/<uuid>/<1-8>.jpg`, at most 8 per suggestion. Photos left behind are cleaned up automatically. |
+| Privacy | Every photo is re-encoded in the browser before saving, which removes GPS, time and camera data. No accounts for visitors, no analytics, no trackers. |
+| Security | A strict Content-Security-Policy. Everything loaded or imported is validated and cleaned. The local publishing endpoint accepts only localhost or a one-time code. |
+| Search pages | `scripts/seo-pages.ts` runs after the build and writes:<br>• static pages (no JavaScript) with JSON-LD (`SportsActivityLocation`), `hreflang` and Open Graph tags;<br>• `sitemap.xml` (1361 URLs) and `robots.txt`;<br>• a `404.html` that sends unknown place links into the app.<br>The site is rebuilt daily so places approved online get pages too. |
+| Quality | TypeScript in strict mode, 33 unit tests (opening hours, schedules, prices, search, smart paste). CI checks types and tests before every deploy to GitHub Pages. The code was reviewed separately for bugs, phone performance and accessibility; the review checked contrast, touch targets, labels and reduced motion. |
 
-Данные OpenStreetMap — © участники OpenStreetMap, лицензия ODbL. Обновить их: `npm run osm`.
-Твои правки хранятся отдельно в `venues.json` и важнее импорта, поэтому повторный импорт их не затирает.
+## Data and licences
 
-## Как добавлять места
+- Imported places: © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/). The base map: OpenFreeMap, © OpenMapTiles, OpenStreetMap data.
+- Places from the internet were added only from text and links shared by hand, or from official lists. Nothing is scraped from Instagram or Google Maps. A place's Google Maps link is stored as a link only.
 
-1. **На месте (телефон):** «Добавить здесь» → сфотографировать → вид спорта → «Сохранить». Остальное можно дописать позже.
-2. **Дома:** на телефоне «Данные» → «Отправить черновики (zip)» → отправить себе в Telegram.
-   На компьютере «Данные» → «Импорт zip».
-3. **Публикация:** на компьютере, где запущен `npm run dev`, нажми «Данные» → «Записать в репозиторий».
-   Потом `git commit` и `git push`, и сайт обновится.
-
-Если телефон и компьютер в одной Wi-Fi сети, можно обойтись без zip: запусти `npm run phone`
-и открой на телефоне адрес `https://192.168.x.x:5173` (браузер предупредит о самоподписанном сертификате).
-Тогда «Записать в репозиторий» работает прямо с телефона: при первой публикации телефон спросит код, он напечатан в терминале при запуске (`SportMaps publish code for the phone`). Без кода и с чужих сайтов запись запрещена. Сервер сам сливает черновики с файлами на диске, поэтому публикация никогда не стирает уже опубликованное.
-
-### Список мест одним файлом
-
-Места из переписки или из открытых источников можно добавить пачкой: JSON-список в `data/import/` (название, виды спорта, адрес или координаты, телефон, источник), затем
-
-```bash
-npx tsx scripts/add-venues.ts data/import/<файл>.json
-```
-
-Скрипт ставит точку по адресу только если адрес найден с точностью до дома (или место найдено по названию), объединяет совпадения с уже существующими местами и откладывает неточные адреса в `*.not-placed.json`.
-
-## Разработка
+## Development
 
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npm run phone    # то же самое по HTTPS в локальной сети (камера и GPS на телефоне)
-npm run check    # типы + тесты
-npm run build    # сборка в dist/
-npm run osm      # заново скачать данные OpenStreetMap
+npm run phone    # the same over HTTPS on the local network (camera and GPS on a phone)
+npm run check    # types + tests
+npm run build    # dist/ + the generated pages
+npm run osm      # download OpenStreetMap places again
 ```
 
-React 19, TypeScript, Vite, Leaflet + supercluster, MapLibre GL (через @maplibre/maplibre-gl-leaflet), exifr, fflate. Карта: векторная подложка OpenFreeMap (данные OpenStreetMap), светлая и тёмная, подписи на языке интерфейса.
+Online part (optional): create a Supabase project, run [`supabase/schema.sql`](supabase/schema.sql) (and [`supabase/notify-telegram.sql`](supabase/notify-telegram.sql) for Telegram alerts), then put the project URL and the public key in `.env.local` as `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`. Without them the site works from the files in the repo. A step-by-step guide in Russian is in [`docs/supabase-setup.ru.md`](docs/supabase-setup.ru.md).
