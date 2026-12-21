@@ -1136,3 +1136,14 @@ h3 .ui-ico {
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
+
+@media (max-width: 800px) {
+  /* The panel lets touches through to the map only in map view. As a list or a place sheet it
+     must take them itself, or a finger cannot scroll it (iPhone, Android). */
+  .browse--list .side,
+  .browse--detail .side {
+    pointer-events: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
