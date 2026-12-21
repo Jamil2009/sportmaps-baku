@@ -9,7 +9,7 @@ import { useLang } from '../i18n';
 import { go, venueLink } from '../router';
 import { formatDistance, OpenBadge, Photo, PriceFact, SportChip, SportIcon, StatusBadge, UiIcon } from './bits';
 import { isFavorite, toggleFavorite } from '../core/favorites';
-import { FEATURE_ICON } from './uiIcons';
+import { FEATURE_ICON, type UiIconName } from './uiIcons';
 import { onlineEnabled } from '../core/online';
 import { SectionsView, TodayLine } from './SectionsView';
 
@@ -49,12 +49,12 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
     return () => window.removeEventListener('keydown', onKey);
   }, [big]);
 
-  const rows: [string, string | undefined][] = [
-    [t('address'), [v.address, v.settlement].filter(Boolean).join(', ') || undefined],
-    [t('landmark'), v.landmark],
-    [t('hours'), v.hours],
-    [t('pitchSize'), v.pitchSize],
-    [t('surface'), v.surface],
+  const rows: [string, UiIconName, string | undefined][] = [
+    [t('address'), 'pin', [v.address, v.settlement].filter(Boolean).join(', ') || undefined],
+    [t('landmark'), 'flag', v.landmark],
+    [t('hours'), 'clock', v.hours],
+    [t('pitchSize'), 'catalog', v.pitchSize],
+    [t('surface'), 'catalog', v.surface],
   ];
 
   return (
@@ -117,7 +117,7 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
       </div>
 
       {/* Big tap targets: on a phone these are what people use most. */}
-      <div className="action-grid">
+      <div className="action-row">
         <a className="action action--primary" href={`https://www.google.com/maps/dir/?api=1&destination=${v.lat},${v.lng}`} target="_blank" rel="noopener noreferrer">
           <UiIcon name="route" size={22} />
           {t('route')}
@@ -168,16 +168,22 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
           </div>
         )}
         {rows
-          .filter(([, val]) => val)
-          .map(([label, val]) => (
+          .filter(([, , val]) => val)
+          .map(([label, icon, val]) => (
             <div key={label} className="fact">
-              <dt>{label}</dt>
+              <dt title={label}>
+                <UiIcon name={icon} size={18} />
+                <span className="sr-only">{label}</span>
+              </dt>
               <dd>{val}</dd>
             </div>
           ))}
         {(v.free || v.priceLevel || v.price || v.sections?.some((s) => s.price)) && (
           <div className="fact">
-            <dt>{t('price')}</dt>
+            <dt title={t('price')}>
+              <UiIcon name="cash" size={18} />
+              <span className="sr-only">{t('price')}</span>
+            </dt>
             <dd>
               <PriceFact venue={v} />
             </dd>
@@ -185,7 +191,10 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
         )}
         {v.phone && (
           <div className="fact">
-            <dt>{t('phone')}</dt>
+            <dt title={t('phone')}>
+              <UiIcon name="phone" size={18} />
+              <span className="sr-only">{t('phone')}</span>
+            </dt>
             <dd>
               <a href={`tel:${v.phone}`}>{formatPhone(v.phone)}</a>
             </dd>

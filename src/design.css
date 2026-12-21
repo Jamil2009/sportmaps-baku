@@ -1009,3 +1009,130 @@ h3 .ui-ico {
   gap: 8px;
   margin-top: 12px;
 }
+
+/* ── Design pass 2 (2026-12-21) ─────────────────────────────────────────────────────────────── */
+/* Place actions: one even row of round buttons (Directions filled), scrolls sideways if long. */
+.action-row {
+  display: flex;
+  gap: 4px;
+  margin: 16px -4px 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.action-row::-webkit-scrollbar {
+  display: none;
+}
+.action-row .action {
+  flex: 1 0 68px;
+  min-height: 0;
+  padding: 2px 2px 4px;
+  border: none;
+  background: none;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: center;
+  line-height: 1.2;
+}
+.action-row .action .ui-ico {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--green) 12%, var(--card));
+  color: var(--green);
+  transition: transform 0.12s var(--ease), background 0.15s;
+}
+.action-row .action--primary .ui-ico {
+  background: var(--green);
+  color: #fff;
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--green) 35%, transparent);
+}
+.action-row .action--primary {
+  color: var(--green);
+}
+.action-row .action:active .ui-ico {
+  transform: scale(0.92);
+}
+@media (hover: hover) {
+  .action-row .action:hover .ui-ico {
+    background: color-mix(in srgb, var(--green) 20%, var(--card));
+  }
+  .action-row .action--primary:hover .ui-ico {
+    background: var(--green-2);
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .action-row .action--primary .ui-ico {
+    color: #06140e;
+  }
+}
+
+/* Facts: an icon instead of a word on the left (the word stays for screen readers). */
+.fact,
+.facts .fact {
+  grid-template-columns: 28px 1fr;
+  align-items: center;
+  padding: 9px 0;
+}
+.fact dt {
+  display: grid;
+  place-items: center start;
+  color: var(--green);
+}
+.facts .fact:last-child {
+  border-bottom: none;
+}
+.facts {
+  padding: 2px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+/* The coloured header of a place without photos: lower, so the content starts sooner. */
+.detail-hero {
+  height: 92px;
+}
+
+@media (max-width: 800px) {
+  .detail-hero {
+    height: 80px;
+  }
+  /* Map view on a phone: the search sits on a floating card above the map. */
+  .browse:not(.browse--list):not(.browse--detail) .side-list {
+    margin: 8px 8px 0;
+    border-radius: 18px;
+    background: var(--card);
+    box-shadow: 0 10px 28px rgb(0 0 0 / 0.16), 0 1px 3px rgb(0 0 0 / 0.08);
+    overflow: hidden;
+  }
+  .browse:not(.browse--list):not(.browse--detail) .side .filters,
+  .browse:not(.browse--list):not(.browse--detail) .near {
+    background: transparent;
+  }
+  .browse:not(.browse--list):not(.browse--detail) .side .filters {
+    padding-bottom: 10px;
+  }
+}
+/* Up to six actions fit a 360px phone without scrolling. */
+.action-row .action {
+  flex: 1 1 0;
+  min-width: 54px;
+  font-size: 11.5px;
+}
+.action-row .action .ui-ico {
+  width: 46px;
+  height: 46px;
+}
+.action-row {
+  gap: 0;
+  margin-left: -8px;
+  margin-right: -8px;
+}
+.action-row .action {
+  min-width: 0;
+  font-size: 11px;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}

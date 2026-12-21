@@ -76,7 +76,9 @@ export const formatDistance = (metres: number, t: T) => {
   return `${d.value} ${t(d.unit)}`;
 };
 
-export function StatusBadge({ v }: { v: ListedVenue }) {
+/** quiet: only the good news (checked, draft, suggested) — for lists, where "not checked yet"
+ *  on almost every card would be noise. */
+export function StatusBadge({ v, quiet = false }: { v: ListedVenue; quiet?: boolean }) {
   const { t, lang } = useLang();
   if (v.status === 'draft') return (
       <span className="badge badge--draft">
@@ -89,6 +91,7 @@ export function StatusBadge({ v }: { v: ListedVenue }) {
         <UiIcon name="check" size={13} /> {t('verified', { date: new Date(v.verifiedAt).toLocaleDateString(lang === 'zh' ? 'zh-CN' : lang) })}
       </span>
     );
+  if (quiet && v.source !== 'community') return null;
   return (
     <span className="badge badge--muted">
       {v.source === 'osm' ? t('fromOsm') : v.source === 'community' ? t('fromCommunity') : t('notVerified')}

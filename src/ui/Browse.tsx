@@ -239,7 +239,7 @@ export function VenueList({
             <TodayLine sections={v.sections} />
             <div className="card-badges">
               <OpenBadge hours={v.hours} />
-              <StatusBadge v={v} />
+              <StatusBadge v={v} quiet />
             </div>
           </div>
         </button>
