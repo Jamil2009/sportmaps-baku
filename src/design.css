@@ -950,3 +950,62 @@ h3 .ui-ico {
   display: block;
   margin: auto;
 }
+
+/* "Report a problem" */
+.report-btn {
+  margin: 18px 0 6px;
+  color: var(--muted);
+  background: transparent;
+  border-style: dashed;
+}
+.report-place {
+  margin: 0 0 6px;
+  color: var(--muted);
+}
+.report-kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.report-kind {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.report-kind .ui-ico {
+  color: var(--green);
+}
+.report-kind.on {
+  border-color: var(--green);
+  background: color-mix(in srgb, var(--green) 14%, var(--card));
+  font-weight: 600;
+}
+.report-card {
+  border-left: 4px solid #d97706;
+}
+
+.mod-head {
+  margin: 18px 4px 8px;
+}
+.report-message {
+  white-space: pre-wrap;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+}
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}

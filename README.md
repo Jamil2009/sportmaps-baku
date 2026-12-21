@@ -25,6 +25,7 @@ In Baku it is hard to answer a simple question: *where can I train near me, and 
 - **Adding places on site**: photo from the camera and GPS, then the district (worked out offline from its borders) and the street.
   - **Smart paste**: paste an Instagram bio or a map link, and the phone, WhatsApp, hours, price, coordinates and schedule fill themselves in.
   - **"Photos from a walk"**: photos taken at the same spot become one place.
+- **"Report a problem"** on any place: closed, other phone, hours or schedule, wrong spot on the map, new photos. Reports go to moderation with a Telegram alert. The moderator fixes the place, or adds the photos to it with one button.
 - **"Suggest a place"** for visitors (name, location and at least 4 photos). Suggestions go to a **moderation** panel. The moderator gets a Telegram message, keeps or drops each photo, edits the text and approves, and the place appears on the map at once.
 - **A page of its own for every named place** (259 places × 4 languages), plus lists such as "Boxing — Yasamal", for search engines and link previews. Shared links show the place's name and photo in WhatsApp and Telegram.
 - **Works offline** after the first visit. Drafts and photos are kept on the device.
@@ -62,4 +63,4 @@ npm run build    # dist/ + the generated pages
 npm run osm      # download OpenStreetMap places again
 ```
 
-Online part (optional): create a Supabase project, run [`supabase/schema.sql`](supabase/schema.sql) (and [`supabase/notify-telegram.sql`](supabase/notify-telegram.sql) for Telegram alerts), then put the project URL and the public key in `.env.local` as `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`. Without them the site works from the files in the repo. A step-by-step guide in Russian is in [`docs/supabase-setup.ru.md`](docs/supabase-setup.ru.md).
+Online part (optional): create a Supabase project, run [`supabase/schema.sql`](supabase/schema.sql), [`supabase/reports.sql`](supabase/reports.sql) (and [`supabase/notify-telegram.sql`](supabase/notify-telegram.sql) for Telegram alerts), then put the project URL and the public key in `.env.local` as `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`. Without them the site works from the files in the repo. A step-by-step guide in Russian is in [`docs/supabase-setup.ru.md`](docs/supabase-setup.ru.md).

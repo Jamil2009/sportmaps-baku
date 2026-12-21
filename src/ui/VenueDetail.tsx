@@ -10,6 +10,7 @@ import { go, venueLink } from '../router';
 import { formatDistance, OpenBadge, Photo, PriceFact, SportChip, SportIcon, StatusBadge, UiIcon } from './bits';
 import { isFavorite, toggleFavorite } from '../core/favorites';
 import { FEATURE_ICON } from './uiIcons';
+import { onlineEnabled } from '../core/online';
 import { SectionsView, TodayLine } from './SectionsView';
 
 interface Props {
@@ -205,6 +206,13 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
       )}
 
       {v.description && <p className="description">{v.description}</p>}
+
+      {/* Visitors keep the map right: closed, new phone, other hours, new photos. */}
+      {onlineEnabled && v.status !== 'draft' && (
+        <button className="btn btn--wide report-btn" onClick={() => go(`/report/${encodeURIComponent(v.id)}`)}>
+          <UiIcon name="flag" /> {t('report')}
+        </button>
+      )}
 
       <div className="detail-foot">
         {v.sourceUrl && (

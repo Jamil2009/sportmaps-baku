@@ -2,8 +2,11 @@ import { useEffect, useState } from 'react';
 import { KINDS, SPORT_BY_ID, SPORTS } from '../core/catalog';
 import { distance } from '../core/geo';
 import {
+  addReportPhotos,
   approveSubmission,
   cleanAbandonedUploads,
+  closeReport,
+  listReports,
   currentModerator,
   listSubmissions,
   publishDraftsOnline,
@@ -11,6 +14,7 @@ import {
   signIn,
   signOut,
   submissionPhotoUrls,
+  type Report,
   type Submission,
 } from '../core/online';
 import { newId } from '../core/photos';
@@ -31,6 +35,7 @@ export function Moderate({ venues, drafts, onChanged }: { venues: ListedVenue[];
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [list, setList] = useState<Submission[]>();
+  const [reports, setReports] = useState<Report[]>([]);
   const [note, setNote] = useState<string>();
   const [busy, setBusy] = useState(false);
 
@@ -39,6 +44,7 @@ export function Moderate({ venues, drafts, onChanged }: { venues: ListedVenue[];
     setWho(me ?? null);
     if (me) {
       setList(await listSubmissions().catch((e) => (setNote(String(e)), [])));
+      setReports(await listReports().catch(() => []));
       // Housekeeping in the background: photos of suggestions that never arrived.
       void cleanAbandonedUploads().catch(() => {});
     }
@@ -106,7 +112,7 @@ export function Moderate({ venues, drafts, onChanged }: { venues: ListedVenue[];
           <section className="data-actions">
             <div>
               <p className="muted">
-                {t('signedInAs', { email: who })} · {t('pendingCount', { n: list?.length ?? 0 })}
+                {t('signedInAs', { email: who })} · {t('pendingCount', { n: (list?.length ?? 0) + reports.length })}
               </p>
               <button
                 className="btn"
@@ -125,12 +131,38 @@ export function Moderate({ venues, drafts, onChanged }: { venues: ListedVenue[];
             </div>
             {note && <p className="note">{note}</p>}
           </section>
-          {list?.length === 0 && (
+          {reports.length > 0 && <h3 className="mod-head">{t('reportsTitle')} · {reports.length}</h3>}
+          {reports.map((r) => (
+            <ReportCard
+              key={r.id}
+              rep={r}
+              venue={venues.find((v) => v.id === r.venue_id)}
+              busy={busy}
+              onAddPhotos={(venue, keep) =>
+                void run(async () => {
+                  await addReportPhotos(r, venue, keep);
+                  setReports((l) => l.filter((x) => x.id !== r.id));
+                  onChanged();
+                  return '✓ ' + t('reportAddPhotos');
+                })
+              }
+              onClose={(status) =>
+                void run(async () => {
+                  await closeReport(r, status);
+                  setReports((l) => l.filter((x) => x.id !== r.id));
+                  onChanged();
+                  return '✓ ' + (status === 'done' ? t('reportDone') : t('reportDismiss'));
+                })
+              }
+            />
+          ))}
+          {list?.length === 0 && reports.length === 0 && (
             <section className="empty">
               <div className="empty-icon"><UiIcon name="done" size={40} /></div>
               <p>{t('noPending')}</p>
             </section>
           )}
+          {(list?.length ?? 0) > 0 && reports.length > 0 && <h3 className="mod-head">{t('suggestTitle')} · {list!.length}</h3>}
           {list?.map((s) => (
             <ReviewCard
               key={s.id}
@@ -319,6 +351,95 @@ function ReviewCard({
           }}
         >
           <UiIcon name="close" /> {t('reject')}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+const REPORT_KIND_KEY = {
+  closed: 'rk_closed',
+  phone: 'rk_phone',
+  hours: 'rk_hours',
+  schedule: 'rk_schedule',
+  location: 'rk_location',
+  photos: 'rk_photos',
+  other: 'rk_other',
+} as const;
+
+/** A visitor's report about a place: read it, fix the place or add its photos, mark it done. */
+function ReportCard({
+  rep,
+  venue,
+  busy,
+  onAddPhotos,
+  onClose,
+}: {
+  rep: Report;
+  venue: ListedVenue | undefined;
+  busy: boolean;
+  onAddPhotos: (v: Venue, keep: string[]) => void;
+  onClose: (status: 'done' | 'dismissed') => void;
+}) {
+  const { t, lang } = useLang();
+  const [keep, setKeep] = useState<string[]>(rep.photos);
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (rep.photos.length) void submissionPhotoUrls(rep.photos).then(setUrls, () => {});
+  }, [rep.photos]);
+  const plain = (): Venue | undefined => {
+    if (!venue) return undefined;
+    const { status: _s, haystack: _h, ...v } = venue;
+    return v;
+  };
+  return (
+    <section className="review report-card">
+      <div className="batch-head">
+        <strong>
+          <UiIcon name="flag" size={16} /> {t(REPORT_KIND_KEY[rep.kind])}
+        </strong>
+        <span className="muted">{new Date(rep.created_at).toLocaleString(lang === 'zh' ? 'zh-CN' : lang)}</span>
+      </div>
+      <p>
+        {venue ? <a href={`#/v/${encodeURIComponent(venue.id)}`}>{venue.name || rep.venue_name}</a> : <span>{rep.venue_name ?? rep.venue_id}</span>}
+      </p>
+      {rep.message && <p className="report-message">{rep.message}</p>}
+      {rep.contact && (
+        <p className="muted">
+          <UiIcon name="user" size={14} /> {rep.contact}
+        </p>
+      )}
+      {rep.photos.length > 0 && (
+        <div className="review-photos">
+          {rep.photos.map((p, i) => (
+            <label key={p} className={`review-photo ${keep.includes(p) ? 'on' : ''}`}>
+              {urls[p] ? <img src={urls[p]} alt="" loading="lazy" /> : <div className="photo-skeleton" />}
+              <input
+                type="checkbox"
+                aria-label={`${t('photos')} ${i + 1}`}
+                checked={keep.includes(p)}
+                onChange={() => setKeep(keep.includes(p) ? keep.filter((x) => x !== p) : [...keep, p])}
+              />
+            </label>
+          ))}
+        </div>
+      )}
+      <div className="review-actions">
+        {venue && (
+          <a className="btn" href={`#/edit/${encodeURIComponent(venue.id)}`}>
+            <UiIcon name="edit" /> {t('reportEdit')}
+          </a>
+        )}
+        {venue && keep.length > 0 && (
+          <button className="btn btn--primary" disabled={busy} onClick={() => onAddPhotos(plain()!, keep)}>
+            <UiIcon name="camera" /> {t('reportAddPhotos')} ({keep.length})
+          </button>
+        )}
+        <button className="btn btn--primary" disabled={busy} onClick={() => onClose('done')}>
+          <UiIcon name="check" /> {t('reportDone')}
+        </button>
+        <button className="btn btn--ghost" disabled={busy} onClick={() => onClose('dismissed')}>
+          <UiIcon name="close" /> {t('reportDismiss')}
         </button>
       </div>
     </section>

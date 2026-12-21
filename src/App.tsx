@@ -44,6 +44,7 @@ const CheckList = lazyPage(() => import('./ui/Pages').then((m) => m.CheckList));
 const BatchImport = lazyPage(() => import('./ui/BatchImport').then((m) => m.BatchImport));
 const Moderate = lazyPage(() => import('./ui/Moderate').then((m) => m.Moderate));
 const Suggest = lazyPage(() => import('./ui/Suggest').then((m) => m.Suggest));
+const Report = lazyPage(() => import('./ui/Report').then((m) => m.Report));
 const VenueForm = lazyPage(() => import('./ui/VenueForm').then((m) => m.VenueForm));
 
 const NEAR_KEY = 'sportmaps.near';
@@ -190,7 +191,7 @@ export function App() {
   const ctx = useMemo(() => ({ lang, t, setLang }), [lang, t]);
   // Phone bottom menu: everywhere except full-screen forms.
   const browsing = route.name === 'home' || route.name === 'venue';
-  const showTabs = !['add', 'edit', 'coach-add', 'coach-edit', 'suggest'].includes(route.name);
+  const showTabs = !['add', 'edit', 'coach-add', 'coach-edit', 'suggest', 'report'].includes(route.name);
 
   // With the online part on, visitors' "+" suggests a place for moderation; the owner (logged in
   // as moderator on this device) keeps adding drafts as before.
@@ -312,6 +313,7 @@ export function App() {
   else if (route.name === 'coaches') page = <CoachList coaches={coaches} venues={venues} />;
   else if (route.name === 'check') page = <CheckList venues={venues} near={near} onHide={(v) => void remove(v, false)} />;
   else if (route.name === 'suggest') page = <Suggest venues={venues} districts={data.districts} />;
+  else if (route.name === 'report') page = <Report venue={venues.find((v) => v.id === route.id)} />;
   else if (route.name === 'moderate')
     page = (
       <Moderate

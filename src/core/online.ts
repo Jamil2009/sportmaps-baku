@@ -137,11 +137,92 @@ export async function currentModerator(): Promise<string | undefined> {
   return ok === true ? email : undefined;
 }
 
-/** How many suggestions wait for review (moderators only; 0 for anyone else). */
+/** How many suggestions and reports wait for review (moderators only; 0 for anyone else). */
 export async function countPending(): Promise<number> {
   const sb = await client();
-  const { count, error } = await sb.from('submissions').select('id', { count: 'exact', head: true }).eq('status', 'pending');
-  return error ? 0 : (count ?? 0);
+  const [subs, reps] = await Promise.all([
+    sb.from('submissions').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+    sb.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+  ]);
+  return (subs.error ? 0 : (subs.count ?? 0)) + (reps.error ? 0 : (reps.count ?? 0));
+}
+
+// ── Reports: "something is wrong with this place" ───────────────────────────────────────────────
+
+export type ReportKind = 'closed' | 'phone' | 'hours' | 'schedule' | 'location' | 'photos' | 'other';
+export const REPORT_KINDS: ReportKind[] = ['closed', 'phone', 'hours', 'schedule', 'location', 'photos', 'other'];
+
+export interface Report {
+  id: string;
+  created_at: string;
+  status: 'pending' | 'done' | 'dismissed';
+  venue_id: string;
+  venue_name: string | null;
+  kind: ReportKind;
+  message: string | null;
+  photos: string[];
+  contact: string | null;
+}
+
+/** A visitor's report about a place; photos (already re-encoded) go to the private bucket first. */
+export async function sendReport(
+  r: { venueId: string; venueName: string; kind: ReportKind; message?: string; contact?: string; photos: Blob[] },
+  progress: (done: number, total: number) => void,
+): Promise<void> {
+  const sb = await client();
+  const id = crypto.randomUUID();
+  const paths: string[] = [];
+  for (const [i, blob] of r.photos.entries()) {
+    const path = `pending/${id}/${i + 1}.jpg`;
+    const { error } = await sb.storage.from('submissions').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+    if (error) throw new Error(error.message);
+    paths.push(path);
+    progress(i + 1, r.photos.length);
+  }
+  const { error } = await sb.from('reports').insert({
+    id,
+    venue_id: r.venueId,
+    venue_name: r.venueName.slice(0, 160),
+    kind: r.kind,
+    message: r.message?.trim().slice(0, 1000) || null,
+    contact: r.contact?.trim().slice(0, 150) || null,
+    photos: paths,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function listReports(): Promise<Report[]> {
+  const sb = await client();
+  const { data, error } = await sb.from('reports').select('*').eq('status', 'pending').order('created_at', { ascending: true }).limit(100);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as Report[];
+}
+
+/** Done (fixed) or dismissed: only while still pending; then its private photos are removed. */
+export async function closeReport(rep: Report, status: 'done' | 'dismissed'): Promise<void> {
+  const sb = await client();
+  const { data, error } = await sb
+    .from('reports')
+    .update({ status, reviewed_at: new Date().toISOString() })
+    .eq('id', rep.id)
+    .eq('status', 'pending')
+    .select('id');
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error(ALREADY_REVIEWED);
+  if (rep.photos.length) await sb.storage.from('submissions').remove(rep.photos);
+}
+
+/** The chosen photos of a report go public and are added to the place, which is saved online. */
+export async function addReportPhotos(rep: Report, venue: Venue, keep: string[]): Promise<void> {
+  const sb = await client();
+  const ids: string[] = [];
+  for (const path of keep) {
+    const { data, error } = await sb.storage.from('submissions').download(path);
+    if (error || !data) throw new Error(error?.message ?? 'photo download failed');
+    ids.push(await uploadPublicPhoto(sb, data));
+  }
+  await saveVenue(sb, { ...venue, photos: [...venue.photos, ...ids], updatedAt: new Date().toISOString() });
+  await closeReport(rep, 'done');
 }
 
 export async function listSubmissions(status: Submission['status'] = 'pending'): Promise<Submission[]> {
@@ -163,12 +244,14 @@ export async function cleanAbandonedUploads(minAgeMs = 60 * 60 * 1000): Promise<
   const { data: folders, error } = await bucket.list('pending', { limit: 1000 });
   if (error || !folders?.length) return 0;
   const ids = folders.map((f) => f.name).filter((n) => /^[0-9a-f-]{36}$/.test(n));
+  // Folders belong to suggestions or to reports (same bucket).
   const status = new Map<string, string>();
-  for (let i = 0; i < ids.length; i += 100) {
-    const { data, error: e } = await sb.from('submissions').select('id,status').in('id', ids.slice(i, i + 100));
-    if (e) return 0; // not sure what is what: remove nothing
-    for (const r of data ?? []) status.set(r.id as string, r.status as string);
-  }
+  for (const table of ['submissions', 'reports'] as const)
+    for (let i = 0; i < ids.length; i += 100) {
+      const { data, error: e } = await sb.from(table).select('id,status').in('id', ids.slice(i, i + 100));
+      if (e) return 0; // not sure what is what: remove nothing
+      for (const r of data ?? []) status.set(r.id as string, r.status as string);
+    }
   const old = Date.now() - minAgeMs;
   const doomed: string[] = [];
   for (const id of ids) {
