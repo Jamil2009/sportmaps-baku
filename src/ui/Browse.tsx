@@ -4,6 +4,7 @@ import { isFavorite, toggleFavorite } from '../core/favorites';
 import { activeCount, EMPTY_FILTERS, type Filters } from '../core/filters';
 import { distance } from '../core/geo';
 import { displayName, hasOwnName } from '../core/naming';
+import { richness } from '../core/pinLayout';
 import { priceSigns } from '../core/price';
 import type { DistrictId, ListedVenue, SportId, VenueKind } from '../core/types';
 import { useLang } from '../i18n';
@@ -187,10 +188,6 @@ export function FilterSheet({
 
 const PAGE = 40;
 const COLLATOR = new Intl.Collator('az');
-
-/** How much a visitor learns from a place's page: checked, photos, hours, phone, a real name. */
-const richness = (v: ListedVenue) =>
-  (v.verifiedAt ? 16 : 0) + (v.photos.length ? 8 : 0) + (v.sections?.length ? 4 : 0) + (v.hours ? 3 : 0) + (v.phone ? 3 : 0) + (v.address ? 1 : 0) + (hasOwnName(v) ? 4 : 0) + (v.sports[0] !== 'other' ? 2 : 0);
 
 export function VenueRow({ v, d, onSelect }: { v: ListedVenue; d?: number | undefined; onSelect: (id: string) => void }) {
   const { t, lang } = useLang();

@@ -17,7 +17,7 @@ In Baku it is hard to answer a simple question: *where can I train near me, and 
 
 ## What it does
 
-- **Map of 680 places** with clusters and light and dark themes (automatic, or chosen in the menu). Places with a known sport get a pin with its icon; nameless grounds are small dots, so the useful places stand out. The base map is a sharp **vector map** whose labels follow the interface language: "Баку", "Bakı" or "巴库".
+- **Map of 680 places** without number bubbles: the places we know most about show as icons of their sport, the rest as small dots in the sport's colour, and dots open into icons as you zoom in. Light and dark themes (automatic, or chosen in the menu). The base map is a sharp **vector map** whose labels follow the interface language: "Баку", "Bakı" or "巴库".
 - **One search box** for everything: a sport, a district, a metro station, a place or a street address. It suggests while you type, works from the keyboard and understands both alphabets, so "Ясамал" finds "Yasamal".
 - **"Near me"**: by GPS or around any metro station or address, nearest first, with the distance and the walking time. The chosen point is stored only on the device.
 - **Filters**: sport, all 12 districts, distance, kind of place, price, "open now", "training today", "for kids", checked in person, only places with a name. A link such as `?sport=boxing&district=yasamal` opens the app already filtered.
@@ -44,14 +44,14 @@ The idea is the court. Until a place has photos, its page opens with a line draw
 | Part | How |
 |---|---|
 | App | React 19 + TypeScript, Vite. Hash routes. Pages a visit rarely needs load on demand. |
-| Map | Leaflet for pins and clusters (supercluster), with a MapLibre GL vector base map from OpenFreeMap underneath. Markers are reused between redraws. The map library is fetched in parallel with the data. Without WebGL the map falls back to plain pins. |
+| Map | Leaflet for pins, with a MapLibre GL vector base map from OpenFreeMap underneath. A small layout step (`src/core/pinLayout.ts`) decides which places have room for an icon; the dots are one canvas. Markers are reused between redraws. The map library is fetched in parallel with the data. Without WebGL the map falls back to plain pins. |
 | Data | Plain JSON files in the repo: 665 imported OpenStreetMap places (ODbL), checked places, coaches, district borders and metro stations. Places approved online come from Supabase. Layers merge in order: imported → published → online → this device's drafts. "Tombstones" hide places. |
 | Online part | Supabase (Postgres, storage, auth). Row-level security decides who can do what:<br>• visitors may only *insert* a suggestion and upload photos into a pending folder;<br>• only moderators can read suggestions and publish.<br>A database trigger sends the Telegram alert; the bot token lives in Supabase Vault. |
 | Anti-spam | Limits per sender (3 suggestions per 10 minutes, 15 waiting). The sender is a salted SHA-256 of the IP from Cloudflare's header. The address itself is never stored, and the hash is wiped after review.<br>Upload rules: only `pending/<uuid>/<1-8>.jpg`, at most 8 per suggestion. Photos left behind are cleaned up automatically. |
 | Privacy | Every photo is re-encoded in the browser before saving, which removes GPS, time and camera data. No accounts for visitors, no analytics, no trackers. |
 | Security | A strict Content-Security-Policy. Everything loaded or imported is validated and cleaned. The local publishing endpoint accepts only localhost or a one-time code. |
 | Search pages | `scripts/seo-pages.ts` runs after the build and writes:<br>• static pages (no JavaScript) with JSON-LD (`SportsActivityLocation`), `hreflang` and Open Graph tags;<br>• `sitemap.xml` (1201 URLs) and `robots.txt`;<br>• a `404.html` that sends unknown place links into the app.<br>The site is rebuilt daily so places approved online get pages too. |
-| Quality | TypeScript in strict mode, 43 unit tests (opening hours, schedules, prices, search, filters, place names, smart paste). CI checks types and tests before every deploy to GitHub Pages. The code was reviewed separately for bugs, phone performance and accessibility; the review checked contrast, touch targets, labels and reduced motion. |
+| Quality | TypeScript in strict mode, 47 unit tests (opening hours, schedules, prices, search, filters, place names, smart paste). CI checks types and tests before every deploy to GitHub Pages. The code was reviewed separately for bugs, phone performance and accessibility; the review checked contrast, touch targets, labels and reduced motion. |
 
 ## Data and licences
 

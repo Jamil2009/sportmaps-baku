@@ -22,6 +22,11 @@ describe('filters', () => {
   });
 });
 
+it('puts the chosen sport first', () => {
+  const [x] = applyFilters([v({ sports: ['football', 'gym', 'swimming'] })], { ...EMPTY_FILTERS, sports: ['swimming'] });
+  expect(x!.sports).toEqual(['swimming', 'football', 'gym']);
+});
+
 describe('hours for reading', () => {
   it('groups days', () => {
     expect(hoursTable('Mo-Su 07:00-22:00')).toEqual([[[1, 2, 3, 4, 5, 6, 7], '07:00–22:00']]);

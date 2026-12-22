@@ -21,7 +21,6 @@
   --icon: #454b57;
   --link: #a8450b;
   --ring: #fff;
-  --bubble: #fff;
   --ok: #17703f;
   --shut: #8d4a35;
   --warn-bg: #fdf0d5;
@@ -45,7 +44,6 @@
   --icon: #c5cad4;
   --link: #ffa877;
   --ring: #14171c;
-  --bubble: #333944;
   --ok: #7fdca4;
   --shut: #e3a892;
   --warn-bg: #3b2f17;
@@ -210,7 +208,8 @@ input:not([type='checkbox']):focus, select:focus, textarea:focus { outline: 3px 
 .today-line--now { color: var(--ok); }
 
 /* Pins */
-.pin-wrap { background: none; border: 0; }
+.pin-wrap { background: none; border: 0; animation: appear 0.2s; }
+@keyframes appear { from { opacity: 0; } }
 .pin { position: relative; display: grid; place-items: center; width: 38px; height: 38px; border: 2px solid var(--ring); border-radius: 50% 50% 50% 5px; background: var(--c, var(--icon)); color: #fff; transform: rotate(-45deg); box-shadow: 0 2px 6px rgb(0 0 0 / 0.28); transition: transform 0.15s; }
 .pin > span { transform: rotate(45deg); }
 .pin svg { display: block; }
@@ -219,10 +218,6 @@ input:not([type='checkbox']):focus, select:focus, textarea:focus { outline: 3px 
 .pin--small > span { transform: none; }
 .pin--draft { border-style: dashed; }
 .pin--selected { background: var(--pick); color: var(--on-pick); transform: rotate(-45deg) scale(1.28); }
-.pin-dot { width: 12px; height: 12px; margin: 7px; border-radius: 50%; border: 2px solid var(--ring); background: #858c99; }
-.cluster { display: grid; place-items: center; width: 100%; height: 100%; border: 0; border-radius: 50%; background: var(--bubble); color: var(--ink); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 1px rgb(20 24 32 / 0.12), 0 2px 8px rgb(20 24 32 / 0.28); }
-.cluster--m { font-size: 16px; }
-.cluster--l { font-size: 18px; }
 .drop-pin { width: 30px; height: 42px; background: var(--danger); clip-path: path('M15 0C6.7 0 0 6.7 0 15c0 11 15 27 15 27s15-16 15-27C30 6.7 23.3 0 15 0z'); position: relative; }
 .drop-pin::after { content: ''; position: absolute; left: 10px; top: 10px; width: 10px; height: 10px; border-radius: 50%; background: #fff; }
 

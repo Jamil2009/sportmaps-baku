@@ -1,31 +1,27 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { useEffect, useMemo, useRef } from 'react';
-import Supercluster from 'supercluster';
+import { useEffect, useRef } from 'react';
 import { SPORT_BY_ID } from '../core/catalog';
-import { displayName, hasOwnName } from '../core/naming';
+import { BAKU_CENTER } from '../core/geo';
+import { displayName } from '../core/naming';
+import { gapAt, layoutPins, type PinLayout } from '../core/pinLayout';
 import { sportSvg } from '../core/sportIcons';
+import { theme, THEME_EVENT } from '../core/theme';
+import type { ListedVenue } from '../core/types';
+import { useLang } from '../i18n';
+import { addBasemap, type Basemap } from './basemap';
 import { UI_ICONS } from './uiIcons';
 
 const CHECK = `<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">${UI_ICONS.check}</svg>`;
-import { BAKU_CENTER } from '../core/geo';
-import type { ListedVenue } from '../core/types';
-import { useLang } from '../i18n';
-
-import { addBasemap, type Basemap } from './basemap';
 
 function venueIcon(v: ListedVenue, selected: boolean): L.DivIcon {
   const sport = SPORT_BY_ID[v.sports[0] ?? 'other'];
   const cls = ['pin', `pin--${v.status}`, v.verifiedAt ? 'pin--verified' : '', selected ? 'pin--selected' : '']
     .filter(Boolean)
     .join(' ');
-  // Imported, unchecked places are small dots; yours and checked ones are full map pins.
-  const small = v.status === 'osm' && !v.verifiedAt && !selected;
-  // A nameless ground of unknown sport says nothing yet: a plain dot, so the known places stand out.
-  const dot = small && v.sports[0] === 'other' && !hasOwnName(v);
-  const html = dot
-    ? '<div class="pin-dot"></div>'
-    : `<div class="${cls}${small ? ' pin--small' : ''}" style="--c:${sport.color}"><span>${sportSvg(sport.id, small ? 14 : 20)}</span>${v.verifiedAt ? `<i>${CHECK}</i>` : ''}</div>`;
+  // Round icons for everything; full map pins for places checked in person, drafts and the chosen one.
+  const small = v.status !== 'draft' && !v.verifiedAt && !selected;
+  const html = `<div class="${cls}${small ? ' pin--small' : ''}" style="--c:${sport.color}"><span>${sportSvg(sport.id, small ? 14 : 20)}</span>${v.verifiedAt ? `<i>${CHECK}</i>` : ''}</div>`;
   return small
     ? L.divIcon({ className: 'pin-wrap', html, iconSize: [26, 26], iconAnchor: [13, 13] })
     : L.divIcon({ className: 'pin-wrap', html, iconSize: [38, 46], iconAnchor: [19, 44] });
@@ -56,21 +52,8 @@ export function MapView({ venues, selectedId, userPos, radiusKm = 0, onSelect }:
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
 
-  // Bumped with every new cluster index: clusters from an older one are never reused.
-  const generation = useRef(0);
-  const index = useMemo(() => {
-    generation.current += 1;
-    // A wider radius keeps the city view readable: fewer, larger clusters instead of dozens of dots.
-    const sc = new Supercluster<{ i: number }>({ radius: 80, maxZoom: 15 });
-    sc.load(
-      venues.map((v, i) => ({
-        type: 'Feature' as const,
-        properties: { i },
-        geometry: { type: 'Point' as const, coordinates: [v.lng, v.lat] },
-      })),
-    );
-    return sc;
-  }, [venues]);
+  const dots = useRef<L.LayerGroup | null>(null);
+  const dotRenderer = useRef<L.Canvas | null>(null);
 
   // Create the map once.
   useEffect(() => {
@@ -78,6 +61,10 @@ export function MapView({ venues, selectedId, userPos, radiusKm = 0, onSelect }:
     const m = L.map(el.current, { zoomControl: false, attributionControl: true, maxZoom: 19 }).setView(BAKU_CENTER, 12);
     L.control.zoom({ position: 'bottomright' }).addTo(m);
     basemap.current = addBasemap(m, lang, t('osmCredit'));
+    // Hundreds of dots are one canvas under the icons, not hundreds of elements.
+    m.createPane('dots').style.zIndex = '390';
+    dotRenderer.current = L.canvas({ pane: 'dots', padding: 0.5, tolerance: 6 });
+    dots.current = L.layerGroup().addTo(m);
     layer.current = L.layerGroup().addTo(m);
     userLayer.current = L.layerGroup().addTo(m);
     map.current = m;
@@ -100,53 +87,58 @@ export function MapView({ venues, selectedId, userPos, radiusKm = 0, onSelect }:
     markers.current.clear();
   }, [lang]);
 
-  // Draw clusters and pins for the visible part of the map. Markers that are already there stay
-  // (no flicker, much less work while panning); only the ones that appear or change are made.
+  // Icons for the places that have room, dots for the rest (pinLayout.ts). The layout depends only
+  // on the zoom, so panning just adds and removes icons at the edges; icons already there stay.
   useEffect(() => {
     const m = map.current;
     if (!m) return;
+    let plan: PinLayout = { icons: [], dots: [] };
+    let planZoom = NaN;
+
+    const drawDots = () => {
+      const group = dots.current!;
+      group.clearLayers();
+      const radius = planZoom <= 11 ? 3.5 : planZoom <= 13 ? 4.5 : 5.5;
+      const ring = theme() === 'dark' ? '#14171c' : '#ffffff';
+      for (const v of plan.dots) {
+        if (v.id === selectedId) continue;
+        const id = v.sports[0] ?? 'other';
+        L.circleMarker([v.lat, v.lng], {
+          renderer: dotRenderer.current!,
+          radius,
+          weight: 1.5,
+          color: ring,
+          fillColor: id === 'other' ? '#8b919d' : SPORT_BY_ID[id].color,
+          fillOpacity: 1,
+        }).addTo(group);
+      }
+    };
+
     const draw = () => {
-      const b = m.getBounds().pad(0.25);
       const zoom = Math.round(m.getZoom());
-      const clusters = index.getClusters([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], zoom);
+      if (zoom !== planZoom) {
+        planZoom = zoom;
+        plan = layoutPins(venues, (v) => m.project([v.lat, v.lng], zoom), gapAt(zoom));
+        drawDots();
+      }
+      const b = m.getBounds().pad(0.25);
       const group = layer.current!;
       const keep = new Set<string>();
-      for (const c of clusters) {
-        const [lng, lat] = c.geometry.coordinates as [number, number];
-        const props = c.properties as { cluster?: boolean; cluster_id?: number; point_count?: number; i?: number };
-        if (props.cluster) {
-          const n = props.point_count ?? 0;
-          const key = `c${generation.current}:${props.cluster_id}:${n}`;
-          keep.add(key);
-          if (markers.current.has(key)) continue;
-          const size = n < 10 ? 36 : n < 50 ? 44 : n < 150 ? 52 : 60;
-          const tier = n < 10 ? 's' : n < 50 ? 'm' : 'l';
-          const marker = L.marker([lat, lng], {
-            icon: L.divIcon({ className: 'pin-wrap', html: `<div class="cluster cluster--${tier}">${n}</div>`, iconSize: [size, size] }),
-            keyboard: false,
-          })
-            .on('click', () => {
-              const z = Math.min(index.getClusterExpansionZoom(props.cluster_id!), 17);
-              if (calm()) m.setView([lat, lng], z);
-              else m.flyTo([lat, lng], z, { duration: 0.5 });
-            })
-            .addTo(group);
-          markers.current.set(key, marker);
-        } else {
-          const v = venues[props.i!]!;
-          const selected = v.id === selectedId;
-          const key = `v${v.id}|${v.status}|${v.verifiedAt ? 1 : 0}|${v.sports[0] ?? ''}|${selected ? 1 : 0}`;
-          keep.add(key);
-          if (markers.current.has(key)) continue;
-          const marker = L.marker([lat, lng], {
-            icon: venueIcon(v, selected),
-            title: displayName(v, lang),
-            zIndexOffset: selected ? 1000 : v.verifiedAt ? 500 : 0,
-          })
-            .on('click', () => onSelectRef.current(v.id))
-            .addTo(group);
-          markers.current.set(key, marker);
-        }
+      const chosen = venues.find((v) => v.id === selectedId);
+      for (const v of chosen && !plan.icons.includes(chosen) ? [...plan.icons, chosen] : plan.icons) {
+        if (!b.contains([v.lat, v.lng])) continue;
+        const selected = v.id === selectedId;
+        const key = `${v.id}|${v.status}|${v.verifiedAt ? 1 : 0}|${v.sports[0] ?? ''}|${selected ? 1 : 0}`;
+        keep.add(key);
+        if (markers.current.has(key)) continue;
+        const marker = L.marker([v.lat, v.lng], {
+          icon: venueIcon(v, selected),
+          title: displayName(v, lang),
+          zIndexOffset: selected ? 1000 : v.verifiedAt ? 500 : 0,
+        })
+          .on('click', () => onSelectRef.current(v.id))
+          .addTo(group);
+        markers.current.set(key, marker);
       }
       for (const [key, marker] of markers.current) {
         if (keep.has(key)) continue;
@@ -154,12 +146,48 @@ export function MapView({ venues, selectedId, userPos, radiusKm = 0, onSelect }:
         markers.current.delete(key);
       }
     };
+
+    // A dot is smaller than a fingertip: take the nearest one, and if several are under the finger
+    // come closer first instead of guessing.
+    const onTap = (e: L.LeafletMouseEvent) => {
+      const at = m.latLngToContainerPoint(e.latlng);
+      const under = plan.dots
+        .map((v) => ({ v, d: m.latLngToContainerPoint([v.lat, v.lng]).distanceTo(at) }))
+        .filter(({ d }) => d <= 16)
+        .sort((x, y) => x.d - y.d);
+      const first = under[0];
+      if (!first) return;
+      if (under.length === 1 || m.getZoom() >= 16) return onSelectRef.current(first.v.id);
+      const z = Math.min(m.getZoom() + 2, 17);
+      if (calm()) m.setView([first.v.lat, first.v.lng], z);
+      else m.flyTo([first.v.lat, first.v.lng], z, { duration: 0.5 });
+    };
+
     draw();
     m.on('moveend', draw);
+    m.on('click', onTap);
+    window.addEventListener(THEME_EVENT, drawDots);
     return () => {
       m.off('moveend', draw);
+      m.off('click', onTap);
+      window.removeEventListener(THEME_EVENT, drawDots);
     };
-  }, [index, venues, selectedId, lang]);
+  }, [venues, selectedId, lang]);
+
+  // A filter that leaves nothing on the screen would look like "no results": show where they are.
+  const shownCount = useRef(venues.length);
+  useEffect(() => {
+    const m = map.current;
+    const fewer = venues.length < shownCount.current;
+    shownCount.current = venues.length;
+    if (!m || !fewer || !venues.length || selectedRef.current) return;
+    if (venues.some((v) => m.getBounds().contains([v.lat, v.lng]))) return;
+    const phone = window.innerWidth <= 800;
+    const to = L.latLngBounds(venues.map((v) => [v.lat, v.lng]));
+    const options = { paddingTopLeft: [40, phone ? 130 : 40] as [number, number], paddingBottomRight: [40, phone ? 90 : 40] as [number, number], maxZoom: 15 };
+    if (calm()) m.fitBounds(to, options);
+    else m.flyToBounds(to, { ...options, duration: 0.6 });
+  }, [venues]);
 
   // Bring the selected venue into view (also once the data arrives, for a shared link). On a
   // phone the details sheet covers the lower ~70% of the map, so the pin goes to the top part.

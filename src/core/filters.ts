@@ -31,7 +31,7 @@ export const EMPTY_FILTERS: Filters = { q: '', sports: [], district: '', kind: '
 export function applyFilters(venues: ListedVenue[], f: Filters, near?: { lat: number; lng: number }): ListedVenue[] {
   const now = bakuNow();
   const words = queryWords(f.q);
-  return venues.filter(
+  const found = venues.filter(
     (v) =>
       (!f.sports.length || v.sports.some((s) => f.sports.includes(s))) &&
       (!f.district || v.district === f.district) &&
@@ -46,6 +46,10 @@ export function applyFilters(venues: ListedVenue[], f: Filters, near?: { lat: nu
       (!words.length || matchesWords(v.haystack, words)) &&
       (!f.radius || !near || distance(near.lat, near.lng, v.lat, v.lng) <= f.radius * 1000),
   );
+  if (!f.sports.length) return found;
+  // Asked for swimming: a pool in a football centre shows up as a pool, on the map and in the list.
+  const wanted = (s: SportId) => f.sports.includes(s);
+  return found.map((v) => (wanted(v.sports[0]!) ? v : { ...v, sports: [...v.sports.filter(wanted), ...v.sports.filter((s) => !wanted(s))] }));
 }
 
 /** How many filters are on (not counting the search text). */
