@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { SPORT_BY_ID } from '../core/catalog';
 import { roundDistance } from '../core/geo';
-import { openStatus } from '../core/hours';
+import { bakuNow, openStatus } from '../core/hours';
 import { isPriceStale, monthLabel, priceSigns } from '../core/price';
 import { photoUrl } from '../core/photos';
 import { sportSvg } from '../core/sportIcons';
@@ -39,7 +39,7 @@ export function SportIcon({ id, size = 18, badge = false, className }: { id: Spo
 
 /** An interface icon (Tabler), drawn in the colour of the text around it. */
 export function UiIcon({ name, size = 18, className }: { name: UiIconName; size?: number; className?: string }) {
-  const filled = name === 'starFilled';
+  const filled = name === 'starFilled' || name === 'heartFilled';
   return (
     <span
       className={`ui-ico${className ? ` ${className}` : ''}`}
@@ -75,6 +75,9 @@ export const formatDistance = (metres: number, t: T) => {
   const d = roundDistance(metres);
   return `${d.value} ${t(d.unit)}`;
 };
+
+/** Minutes on foot (streets are about 1.3 × the straight line, 80 m a minute); only for real walks. */
+export const onFoot = (metres: number): number | undefined => (metres <= 2500 ? Math.max(1, Math.round((metres * 1.3) / 80)) : undefined);
 
 /** quiet: only the good news (checked, draft, suggested) — for lists, where "not checked yet"
  *  on almost every card would be noise. */
@@ -112,7 +115,7 @@ export function useToast(): [string | undefined, (msg: string) => void] {
 /** "Open until 22:00" / "Closed · opens at 09:00", from the venue's opening hours. */
 export function OpenBadge({ hours }: { hours: string | undefined }) {
   const { t } = useLang();
-  const s = openStatus(hours, new Date());
+  const s = openStatus(hours, bakuNow());
   if (!s) return null;
   if (s.open)
     return <span className="open-badge open-badge--open">● {s.allDay ? t('openAllDay') : t('openUntil', { time: s.until ?? '' })}</span>;

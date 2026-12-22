@@ -3,6 +3,7 @@ import 'leaflet/dist/leaflet.css';
 import { useEffect, useMemo, useRef } from 'react';
 import Supercluster from 'supercluster';
 import { SPORT_BY_ID } from '../core/catalog';
+import { displayName, hasOwnName } from '../core/naming';
 import { sportSvg } from '../core/sportIcons';
 import { UI_ICONS } from './uiIcons';
 
@@ -19,8 +20,12 @@ function venueIcon(v: ListedVenue, selected: boolean): L.DivIcon {
     .filter(Boolean)
     .join(' ');
   // Imported, unchecked places are small dots; yours and checked ones are full map pins.
-  const small = v.status === 'osm' && !v.verifiedAt;
-  const html = `<div class="${cls}" style="--c:${sport.color}"><span>${sportSvg(sport.id, small ? 14 : 20)}</span>${v.verifiedAt ? `<i>${CHECK}</i>` : ''}</div>`;
+  const small = v.status === 'osm' && !v.verifiedAt && !selected;
+  // A nameless ground of unknown sport says nothing yet: a plain dot, so the known places stand out.
+  const dot = small && v.sports[0] === 'other' && !hasOwnName(v);
+  const html = dot
+    ? '<div class="pin-dot"></div>'
+    : `<div class="${cls}${small ? ' pin--small' : ''}"><span>${sportSvg(sport.id, small ? 14 : 20)}</span>${v.verifiedAt ? `<i>${CHECK}</i>` : ''}</div>`;
   return small
     ? L.divIcon({ className: 'pin-wrap', html, iconSize: [26, 26], iconAnchor: [13, 13] })
     : L.divIcon({ className: 'pin-wrap', html, iconSize: [38, 46], iconAnchor: [19, 44] });
@@ -135,7 +140,7 @@ export function MapView({ venues, selectedId, userPos, radiusKm = 0, onSelect }:
           if (markers.current.has(key)) continue;
           const marker = L.marker([lat, lng], {
             icon: venueIcon(v, selected),
-            title: v.name || SPORT_BY_ID[v.sports[0] ?? 'other'].names[lang],
+            title: displayName(v, lang),
             zIndexOffset: selected ? 1000 : v.verifiedAt ? 500 : 0,
           })
             .on('click', () => onSelectRef.current(v.id))

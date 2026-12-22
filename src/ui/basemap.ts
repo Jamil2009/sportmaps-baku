@@ -1,5 +1,6 @@
 import L from 'leaflet';
-import type { Map as MlMap, StyleSpecification } from 'maplibre-gl';
+import type { LayerSpecification, Map as MlMap, StyleSpecification } from 'maplibre-gl';
+import { theme, THEME_EVENT } from '../core/theme';
 import type { Lang } from '../core/types';
 
 /**
@@ -8,10 +9,26 @@ import type { Lang } from '../core/types';
  * theme is a real dark map (no CSS filters, which are slow on phones). MapLibre is loaded on
  * demand, so the rest of the page does not wait for it; pins and clusters stay plain Leaflet.
  */
-const STYLES = {
-  light: 'https://tiles.openfreemap.org/styles/liberty',
-  dark: 'https://tiles.openfreemap.org/styles/dark',
-} as const;
+const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
+
+/**
+ * Our own colours for the calm "positron" map: quiet land, clear water and parks, readable street
+ * names in both themes, so the pins are what stands out. [layer id pattern, light, dark]
+ */
+const PAINT: [RegExp, string, string][] = [
+  [/^background$/, '#f3f5f1', '#101b17'],
+  [/^water$/, '#c6dde6', '#16323b'],
+  [/^waterway$/, '#b5d0da', '#1d404b'],
+  [/^park$|landcover_wood/, '#dbe8d8', '#152a20'],
+  [/landuse_residential/, '#ebeee9', '#13211c'],
+  [/^building$/, '#e3e7e1', '#182721'],
+  [/pier/, '#f3f5f1', '#101b17'],
+  [/casing$/, '#d3dad4', '#0c1512'],
+  [/highway_(major|motorway)(_bridge)?_inner|tunnel_motorway_inner/, '#ffffff', '#33473e'],
+  [/highway_(path|minor)|_subtle$/, '#ffffff', '#24352e'],
+  [/railway/, '#d5dbd6', '#22332c'],
+  [/aeroway/, '#e6eae5', '#1a2a24'],
+];
 
 function hasWebGL(): boolean {
   try {
@@ -22,8 +39,6 @@ function hasWebGL(): boolean {
   }
 }
 
-const darkQuery = () => window.matchMedia?.('(prefers-color-scheme: dark)');
-const theme = () => (darkQuery()?.matches ? 'dark' : 'light');
 
 export const tileAttribution = (credit: string) =>
   `<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · ` +
@@ -31,7 +46,26 @@ export const tileAttribution = (credit: string) =>
   `<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">${credit}</a>`;
 
 /** Place names in the interface language where OpenStreetMap has them, else the local name. */
-function labelsIn(style: StyleSpecification, lang: Lang): StyleSpecification {
+function recolour(l: LayerSpecification, mode: 'light' | 'dark'): LayerSpecification {
+  const dark = mode === 'dark';
+  if (l.type === 'symbol') {
+    const water = /^water/.test(l.id);
+    const paint = {
+      ...l.paint,
+      'text-color': water ? (dark ? '#7fb0c0' : '#4a7d90') : /^highway/.test(l.id) ? (dark ? '#93a69c' : '#66766e') : dark ? '#dbe6e0' : '#22332b',
+      'text-halo-color': dark ? '#101b17' : '#ffffff',
+      'text-halo-width': 1.2,
+    };
+    return { ...l, paint } as LayerSpecification;
+  }
+  const hit = PAINT.find(([re]) => re.test(l.id));
+  if (!hit) return l;
+  const color = hit[dark ? 2 : 1];
+  const key = l.type === 'background' ? 'background-color' : l.type === 'fill' ? 'fill-color' : l.type === 'line' ? 'line-color' : undefined;
+  return key ? ({ ...l, paint: { ...l.paint, [key]: color } } as LayerSpecification) : l;
+}
+
+function labelsIn(style: StyleSpecification, lang: Lang, mode: 'light' | 'dark'): StyleSpecification {
   const name = ['coalesce', ['get', `name:${lang}`], ['get', 'name:latin'], ['get', 'name']];
   // The credit is shown once, by Leaflet, in the interface language (tileAttribution).
   const sources = Object.fromEntries(
@@ -43,7 +77,7 @@ function labelsIn(style: StyleSpecification, lang: Lang): StyleSpecification {
   return {
     ...style,
     sources,
-    layers: style.layers
+    layers: style.layers.map((l) => recolour(l, mode))
       // Shops, cafes and other points of interest would compete with the sports pins.
       .filter((l) => !l.id.startsWith('poi'))
       .map((l) => {
@@ -87,7 +121,7 @@ export function preloadBasemap(): Promise<void> {
   libs.catch(() => {
     libs = undefined; // try again next time (e.g. was offline)
   });
-  void loadStyle(STYLES[theme()]).catch(() => {});
+  void loadStyle(STYLE_URL).catch(() => {});
   return libs;
 }
 
@@ -114,11 +148,11 @@ export function addBasemap(m: L.Map, lang: Lang, credit: string): Basemap {
     if (!gl) return;
     const mine = ++seq;
     try {
-      const style = await loadStyle(STYLES[theme()]);
+      const style = await loadStyle(STYLE_URL);
       if (removed || mine !== seq || !gl) return;
       const key = wanted();
       if (key === shown) return;
-      gl.setStyle(labelsIn(style, current), { diff: false });
+      gl.setStyle(labelsIn(style, current, theme()), { diff: false });
       shown = key;
     } catch {
       // Offline or the map service is down: the pins still work on the plain background.
@@ -128,14 +162,14 @@ export function addBasemap(m: L.Map, lang: Lang, credit: string): Basemap {
   void (async () => {
     // No WebGL (switched off, or an old/blocked GPU): keep the plain background, pins still work.
     if (!hasWebGL()) return;
-    const [, style] = await Promise.all([preloadBasemap(), loadStyle(STYLES[theme()])]);
+    const [, style] = await Promise.all([preloadBasemap(), loadStyle(STYLE_URL)]);
     if (removed) return;
     const key = wanted();
     // attributionControl: false — our own credit (tileAttribution) is shown instead, once.
     // pixelRatio ≤ 2: a 3× phone screen would redraw 2.25× more pixels on every pinch-zoom frame
     // for no visible gain on a vector map.
     const layer = L.maplibreGL({
-      style: labelsIn(style, current),
+      style: labelsIn(style, current, theme()),
       interactive: false,
       attributionControl: false,
       pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
@@ -155,12 +189,11 @@ export function addBasemap(m: L.Map, lang: Lang, credit: string): Basemap {
     // Offline or the map service is down: the pins still work on the plain background.
   });
 
-  const q = darkQuery();
   const onTheme = () => void apply();
-  q?.addEventListener?.('change', onTheme);
+  window.addEventListener(THEME_EVENT, onTheme);
   m.on('unload', () => {
     removed = true;
-    q?.removeEventListener?.('change', onTheme);
+    window.removeEventListener(THEME_EVENT, onTheme);
   });
 
   return {

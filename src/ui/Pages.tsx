@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { DISTRICTS, SPORTS } from '../core/catalog';
-import { displayName } from '../core/data';
+import { displayName } from '../core/naming';
 import { distance } from '../core/geo';
 import type { ListedCoach, ListedVenue, SportId } from '../core/types';
 import { useLang } from '../i18n';
 import { go, goBack, catalogLink } from '../router';
 import { formatDistance, SportIcon, UiIcon } from './bits';
-import { RADII, type Near } from './NearBar';
+import { RADII, type Near } from './near';
 
 const PAGE = 50;
 
@@ -70,7 +70,7 @@ export function CheckList({
               <div key={v.id} className="card check-row">
                 <div className="card-body">
                   <div className="card-title">
-                    <span>{displayName(v, lang, t('unnamed'))}</span>
+                    <span>{displayName(v, lang)}</span>
                     <span className="card-dist">{formatDistance(d, t)}</span>
                   </div>
                   <div className="card-meta">
@@ -116,7 +116,7 @@ function Bars({ rows }: { rows: { label: string; sport?: SportId; total: number;
               {r.sport && <SportIcon id={r.sport} size={15} />} {r.label}
             </th>
             <td>
-              <div className="bar" style={{ width: `${(r.total / max) * 100}%`, '--c': r.color ?? 'var(--green)' } as React.CSSProperties}>
+              <div className="bar" style={{ width: `${(r.total / max) * 100}%`, '--c': r.color ?? 'var(--primary)' } as React.CSSProperties}>
                 <div className="bar-done" style={{ width: `${r.total ? (r.done / r.total) * 100 : 0}%` }} />
               </div>
             </td>

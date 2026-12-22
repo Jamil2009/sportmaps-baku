@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { displayName } from '../core/data';
+import { displayName } from '../core/naming';
 import { REPORT_KINDS, sendReport, type ReportKind } from '../core/online';
 import { reencode } from '../core/photos';
 import type { ListedVenue } from '../core/types';
@@ -29,9 +29,9 @@ interface Shot {
   blob: Blob;
 }
 
-export function Report({ venue }: { venue: ListedVenue | undefined }) {
+export function Report({ venue, preset }: { venue: ListedVenue | undefined; preset?: string | undefined }) {
   const { t, lang } = useLang();
-  const [kind, setKind] = useState<ReportKind>();
+  const [kind, setKind] = useState<ReportKind | undefined>(REPORT_KINDS.find((k) => k === preset));
   const [message, setMessage] = useState('');
   const [contact, setContact] = useState('');
   const [trap, setTrap] = useState(''); // hidden field: only bots fill it in
@@ -52,7 +52,7 @@ export function Report({ venue }: { venue: ListedVenue | undefined }) {
         <p className="muted">{t('nothingFound')}</p>
       </div>
     );
-  const name = displayName(venue, lang, t('unnamed'));
+  const name = displayName(venue, lang);
 
   const addPhotos = async (files: FileList | null) => {
     if (!files?.length) return;

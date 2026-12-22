@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { displayName } from '../core/data';
+import { displayName } from '../core/naming';
 import { forgetPhotoUrls } from '../core/photos';
 import { clearLocal } from '../core/store';
 import { canPublishToRepo, exportDrafts, importDrafts, publishToRepo } from '../core/transfer';
@@ -110,7 +110,7 @@ export function DataPage({ drafts, coachDrafts, published, publishedCoaches, osm
             {drafts.map((v) => (
               <li key={v.id}>
                 {v.deleted ? <UiIcon name="trash" size={15} /> : <UiIcon name="edit" size={15} />}{' '}
-                <a href={`#/v/${encodeURIComponent(v.id)}`}>{displayName(v, lang, t('unnamed'))}</a>
+                <a href={`#/v/${encodeURIComponent(v.id)}`}>{displayName(v, lang)}</a>
                 {v.photos.length ? (
                   <>
                     {' · '}

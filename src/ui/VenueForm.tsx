@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DISTRICTS, FEATURES, KINDS, PITCH_SIZES, SPORTS } from '../core/catalog';
-import { displayName, today } from '../core/data';
+import { displayName } from '../core/naming';
+import { today } from '../core/data';
 import { distance, findDistrict } from '../core/geo';
 import { reverseGeocode } from '../core/nominatim';
 import { formatPhone, isMobile, normalizePhone } from '../core/phone';
@@ -289,7 +290,7 @@ export function VenueForm({ initial, venues, coaches, districts, onSaved, onCanc
             <ul>
               {nearby.map(({ v, d }) => (
                 <li key={v.id}>
-                  {displayName(v, lang, t('unnamed'))} · {formatDistance(d, t)}{' '}
+                  {displayName(v, lang)} · {formatDistance(d, t)}{' '}
                   {/* New tab: the form and its photos stay as they are. */}
                   <a className="btn btn--link" href={`#/v/${encodeURIComponent(v.id)}`} target="_blank" rel="noopener">
                     {t('openIt')}

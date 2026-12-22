@@ -3,13 +3,17 @@ import { loadDataSet, mergeCoaches, mergeVenues, type DataSet } from './core/dat
 import { localCoaches, localVenues, persistStorage, saveLocalCoach, saveLocalVenue } from './core/store';
 import { cleanCoaches, cleanVenues } from './core/validate';
 import type { Coach, Lang, ListedCoach, ListedVenue, Venue } from './core/types';
-import { initialLang, LANGS, LangContext, makeT } from './i18n';
+import { initialLang, LangContext, makeT } from './i18n';
 import { go, goBack, replaceRoute, shareOrCopy, useRoute } from './router';
 import { UiIcon, useToast } from './ui/bits';
-import { applyFilters, EMPTY_FILTERS, FilterBar, VenueList, type Filters } from './ui/Browse';
+import { FilterSheet, QuickChips, VenueList } from './ui/Browse';
+import { activeCount, applyFilters, EMPTY_FILTERS, filtersFromLink, type Filters } from './core/filters';
+import { isFavorite } from './core/favorites';
+import { MenuPage, SavedPage } from './ui/Menu';
+import { SearchBox } from './ui/SearchBox';
 import { countPending, currentModerator, hasStoredLogin, onlineEnabled } from './core/online';
 import { MapView } from './ui/MapView';
-import { locate, NearBar, type Near } from './ui/NearBar';
+import { locate, type Near } from './ui/near';
 import { VenueDetail } from './ui/VenueDetail';
 
 /**
@@ -88,9 +92,10 @@ export function App() {
   const [data, setData] = useState<DataSet>();
   const [drafts, setDrafts] = useState<Venue[]>([]);
   const [coachDrafts, setCoachDrafts] = useState<Coach[]>([]);
-  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
+  const [filters, setFilters] = useState<Filters>(() => filtersFromLink(location.search));
   const [near, setNearState] = useState<Near | undefined>(loadNear);
   const [listOpen, setListOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [toast, showToast] = useToast();
   const [loadFailed, setLoadFailed] = useState(false);
 
@@ -132,12 +137,14 @@ export function App() {
   const shownFilters = useDeferredValue(filters);
   const visible = useMemo(() => applyFilters(venues, shownFilters, near), [venues, shownFilters, near, favTick]); // eslint-disable-line
   const isPhone = useMedia('(max-width: 800px)');
+  const filtering = !!filters.q || activeCount(filters) > 0;
   const selectedId = route.name === 'venue' ? route.id : undefined;
   const selected = venues.find((v) => v.id === selectedId);
 
   // The chosen point stays on this device only (localStorage), so the app reopens "near me".
-  const setNear = (n: Near | undefined, openList = true) => {
+  const setNear = (n: Near | undefined, openList = false) => {
     setNearState(n);
+    if (!n && filters.radius) setFilters((f) => ({ ...f, radius: 0 }));
     if (n) localStorage.setItem(NEAR_KEY, JSON.stringify(n));
     else localStorage.removeItem(NEAR_KEY);
     if (n && openList) setListOpen(true);
@@ -222,34 +229,41 @@ export function App() {
     };
   }, [modCheck, reviewTick]);
   const dataBadge = draftCount + pending;
+  // Who may edit: the signed-in owner, or whoever keeps drafts here (or runs it without a server).
+  const owner = isModerator || !onlineEnabled || draftCount > 0;
+  const saved = useMemo(() => venues.filter((v) => isFavorite(v.id)), [venues, favTick]); // eslint-disable-line
   const addPath = onlineEnabled && !isModerator ? '/suggest' : '/add';
 
+  const goList = () => {
+    setListOpen(true);
+    if (route.name !== 'home') go('/');
+  };
+  const inMenu = ['menu', 'data', 'check', 'batch', 'moderate', 'about', 'coaches', 'coach'].includes(route.name);
+  // Computers only: a phone has the tab bar and the search box right on the map.
   const header = (
     <header className="topbar">
       <a className="brand" href="#/">
-        <img src="./icon.svg" alt="" width={28} height={28} />
+        <img src="./icon.svg" alt="" width={30} height={30} />
         <span>
-          <b>SportMaps</b> Baku
+          SportMaps <b>Baku</b>
         </span>
       </a>
-      <div className="spacer" />
-      <a className="btn btn--ghost btn--small" href="#/about" title={t('about')} aria-label={t('about')}>
-        <UiIcon name="info" size={20} />
-      </a>
-      <a className="btn btn--ghost btn--small hide-sm" href="#/coaches" title={t('coaches')} aria-label={t('coaches')}>
-        <UiIcon name="user" /> <span className="hide-sm">{t('coaches')}</span>
-      </a>
-      <a className="btn btn--ghost btn--small hide-sm" href="#/data" title={t('data')} aria-label={dataBadge ? `${t('data')} (${dataBadge})` : t('data')}>
-        <UiIcon name="folder" /> <span className="hide-sm">{t('data')}</span>
-        {dataBadge > 0 && <span className={pending ? 'count count--alert' : 'count'}>{dataBadge}</span>}
-      </a>
-      <select className="lang" value={lang} aria-label={t('language')} onChange={(e) => setLang(e.target.value as Lang)}>
-        {LANGS.map((l) => (
-          <option key={l.id} value={l.id}>
-            {l.label}
-          </option>
-        ))}
-      </select>
+      <nav>
+        <a href="#/" aria-current={browsing ? 'page' : undefined}>
+          {t('map')}
+        </a>
+        <a href="#/saved" aria-current={route.name === 'saved' ? 'page' : undefined}>
+          {t('savedTab')}
+          {saved.length > 0 && <span className="count">{saved.length}</span>}
+        </a>
+        <a href="#/menu" aria-current={inMenu ? 'page' : undefined}>
+          {t('menu')}
+          {owner && dataBadge > 0 && <span className="count count--alert">{dataBadge}</span>}
+        </a>
+      </nav>
+      <button className="btn btn--primary" onClick={() => go(addPath)}>
+        <UiIcon name="plus" /> {t('suggestTitle')}
+      </button>
     </header>
   );
 
@@ -257,7 +271,7 @@ export function App() {
   if (!data && loadFailed)
     page = (
       <div className="empty" role="alert">
-        <div className="empty-icon"><UiIcon name="offline" size={40} /></div>
+        <UiIcon name="offline" size={40} />
         <p>{t('error', { msg: t('offline') })}</p>
         <button className="btn btn--primary" onClick={() => void reload(true)}>
           <UiIcon name="retry" /> {t('retry')}
@@ -313,7 +327,9 @@ export function App() {
   else if (route.name === 'coaches') page = <CoachList coaches={coaches} venues={venues} />;
   else if (route.name === 'check') page = <CheckList venues={venues} near={near} onHide={(v) => void remove(v, false)} />;
   else if (route.name === 'suggest') page = <Suggest venues={venues} districts={data.districts} />;
-  else if (route.name === 'report') page = <Report venue={venues.find((v) => v.id === route.id)} />;
+  else if (route.name === 'report') page = <Report key={route.id} venue={venues.find((v) => v.id === route.id)} preset={route.kind} />;
+  else if (route.name === 'saved') page = <SavedPage venues={saved} near={near} onSelect={openVenue} />;
+  else if (route.name === 'menu') page = <MenuPage owner={owner} badge={dataBadge} coachCount={coaches.length} />;
   else if (route.name === 'moderate')
     page = (
       <Moderate
@@ -356,6 +372,9 @@ export function App() {
           {selected && (
             <VenueDetail
               venue={selected}
+              venues={venues}
+              near={near}
+              owner={owner || selected.status === 'draft'}
               metro={data.metro}
               coaches={coaches}
               onClose={() => goBack('/')}
@@ -364,32 +383,36 @@ export function App() {
             />
           )}
           <div className="side-list" hidden={!!selected}>
-              <NearBar
-                near={near}
-                radius={filters.radius}
+            <div className="finder">
+              <SearchBox
+                venues={venues}
                 metro={data.metro}
+                near={near}
+                filters={filters}
+                setFilters={setFilters}
                 onNear={(n) => setNear(n)}
-                onRadius={(radius) => setFilters({ ...filters, radius })}
-                onError={showToast}
+                onLocate={locateMe}
+                onOpen={openVenue}
               />
-              <FilterBar filters={filters} setFilters={setFilters} />
-              {/* On a phone the list is a separate tab: don't build 60 hidden cards behind the map. */}
-              {(!isPhone || listOpen) && <VenueList venues={visible} userPos={near} onSelect={openVenue} />}
-              <button className="fab fab--small map-toggle" onClick={() => setListOpen(false)}>
-                <UiIcon name="map" /> {t('map')}
-              </button>
+              <QuickChips venues={venues} filters={filters} setFilters={setFilters} near={near} onLocate={locateMe} onNear={(n) => setNear(n)} onMore={() => setSheetOpen(true)} />
+            </div>
+            {/* On a phone the list is a separate tab: don't build its rows behind the map. */}
+            {(!isPhone || listOpen) && (
+              <VenueList venues={visible} userPos={near} filtered={filtering} onSelect={openVenue} onLocate={locateMe} onReset={() => setFilters(EMPTY_FILTERS)} />
+            )}
           </div>
         </aside>
+        {sheetOpen && <FilterSheet venues={venues} filters={filters} setFilters={setFilters} near={near} left={visible.length} onClose={() => setSheetOpen(false)} />}
         <main className="map-area">
           <MapView venues={visible} selectedId={selectedId} userPos={near} radiusKm={filters.radius} onSelect={openVenue} />
-          <div className="fabs">
-            <button className="fab fab--small" onClick={locateMe} title={t('nearMe')} aria-label={t('nearMe')}>
-              <UiIcon name="locate" size={22} />
+          {!selected && filtering && (
+            <button className="map-count" onClick={goList}>
+              {visible.length === 1 && lang === 'en' ? '1 place' : t('venuesCount', { n: visible.length })} <UiIcon name="list" />
             </button>
-            <button className="fab hide-sm" onClick={() => go(addPath)}>
-              <UiIcon name="plus" size={20} /> <span>{t('addHere')}</span>
-            </button>
-          </div>
+          )}
+          <button className="locate-btn" onClick={locateMe} title={t('nearMe')} aria-label={t('nearMe')}>
+            <UiIcon name="locate" size={22} />
+          </button>
         </main>
       </div>
     );
@@ -401,38 +424,32 @@ export function App() {
         <Suspense fallback={<div className="page muted" role="status">{t('loading')}</div>}>{page}</Suspense>
         {showTabs && (
           <nav className="tabbar" aria-label={t('appName')}>
-            <button className={browsing && !listOpen ? 'on' : ''} aria-current={browsing && !listOpen ? 'page' : undefined} onClick={() => (browsing ? setListOpen(false) : go('/'))}>
+            <button className={browsing && !listOpen ? 'on' : ''} aria-current={browsing && !listOpen ? 'page' : undefined} onClick={() => {
+                setListOpen(false);
+                if (route.name !== 'home') go('/');
+              }}>
               <UiIcon name="map" size={24} />
               {t('map')}
             </button>
             <button
               className={browsing && listOpen ? 'on' : ''}
               aria-current={browsing && listOpen ? 'page' : undefined}
-              onClick={() => {
-                setListOpen(true);
-                if (!browsing) go('/');
-              }}
+              onClick={goList}
             >
               <UiIcon name="list" size={24} />
               {t('list')}
             </button>
             <button className="tab-add" onClick={() => go(addPath)} aria-label={t('add')}>
-              <span className="tab-add-ring">
-                <UiIcon name="plus" size={28} />
-              </span>
+              <UiIcon name="plus" size={26} />
             </button>
-            <a className={route.name.startsWith('coach') ? 'on' : ''} aria-current={route.name.startsWith('coach') ? 'page' : undefined} href="#/coaches">
-              <UiIcon name="user" size={24} />
-              {t('coaches')}
+            <a className={route.name === 'saved' ? 'on' : ''} aria-current={route.name === 'saved' ? 'page' : undefined} href="#/saved">
+              <UiIcon name={route.name === 'saved' ? 'heartFilled' : 'heart'} size={24} />
+              {t('savedTab')}
             </a>
-            <a
-              className={['data', 'check', 'batch', 'moderate'].includes(route.name) ? 'on' : ''}
-              aria-current={['data', 'check', 'batch', 'moderate'].includes(route.name) ? 'page' : undefined}
-              href="#/data"
-            >
-              <UiIcon name="folder" size={24} />
-              {t('data')}
-              {dataBadge > 0 && <i className={pending ? 'tab-count tab-count--alert' : 'tab-count'}>{dataBadge}</i>}
+            <a className={inMenu ? 'on' : ''} aria-current={inMenu ? 'page' : undefined} href="#/menu">
+              <UiIcon name="menu" size={24} />
+              {t('menu')}
+              {owner && dataBadge > 0 && <i className="tab-count">{dataBadge}</i>}
             </a>
           </nav>
         )}

@@ -1,4 +1,5 @@
 import { SPORT_BY_ID } from '../core/catalog';
+import { bakuNow } from '../core/hours';
 import { isPriceStale } from '../core/price';
 import { formatDays, formatTime, todayStatus, weekday } from '../core/schedule';
 import type { Audience, ListedCoach, Section } from '../core/types';
@@ -19,7 +20,7 @@ export function SectionsView({
 }) {
   const stale = isPriceStale(priceCheckedAt, new Date());
   const { t, lang } = useLang();
-  const today = weekday(new Date());
+  const today = weekday(bakuNow());
   return (
     <section className="sections">
       <h3>{t('sections')}</h3>
@@ -84,7 +85,7 @@ export function SectionsView({
 /** One line for lists: "Now: Boxing, until 20:30" or "Today 19:00 · Boxing". */
 export function TodayLine({ sections }: { sections: Section[] | undefined }) {
   const { t, lang } = useLang();
-  const status = todayStatus(sections, new Date());
+  const status = todayStatus(sections, bakuNow());
   if (!status) return null;
   const name = (sport: keyof typeof SPORT_BY_ID) => SPORT_BY_ID[sport].names[lang];
   if (status.running) {

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { SPORTS } from '../core/catalog';
-import { displayName, localDate, today } from '../core/data';
+import { displayName } from '../core/naming';
+import { localDate, today } from '../core/data';
 import { distance, findDistrict } from '../core/geo';
 import { reverseGeocode } from '../core/nominatim';
 import { addPhoto, newId } from '../core/photos';
@@ -217,7 +218,7 @@ export function BatchImport({ venues, districts, onDone }: Props) {
           {g.near && (
             <div className="segmented batch-choice">
               <button className={g.action === 'attach' ? 'on' : ''} onClick={() => update(g.key, { action: 'attach' })}>
-                <UiIcon name="plus" /> {t('batchAttach', { name: displayName(g.near.v, lang, t('unnamed')), dist: formatDistance(g.near.d, t) })}
+                <UiIcon name="plus" /> {t('batchAttach', { name: displayName(g.near.v, lang), dist: formatDistance(g.near.d, t) })}
               </button>
               <button className={g.action === 'new' ? 'on' : ''} onClick={() => update(g.key, { action: 'new' })}>
                 🆕 {t('batchNew')}

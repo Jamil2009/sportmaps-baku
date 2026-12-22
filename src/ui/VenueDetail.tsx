@@ -1,20 +1,31 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { DISTRICT_BY_ID, FEATURES, KINDS, SPORT_BY_ID } from '../core/catalog';
-import { displayName } from '../core/data';
-import { nearestMetro } from '../core/geo';
+import { DISTRICT_BY_ID, FEATURES, KINDS } from '../core/catalog';
+import { displayName, hasOwnName } from '../core/naming';
+import { distance, nearestMetro } from '../core/geo';
+import { hoursTable } from '../core/hours';
+import { formatDays } from '../core/schedule';
 import { formatPhone, whatsappLink } from '../core/phone';
-import type { ListedCoach, ListedVenue, MetroStation } from '../core/types';
+import type { ListedCoach, ListedVenue, MetroStation, SportId } from '../core/types';
 import { useLang } from '../i18n';
 import { go, venueLink } from '../router';
-import { formatDistance, OpenBadge, Photo, PriceFact, SportChip, SportIcon, StatusBadge, UiIcon } from './bits';
+import { formatDistance, onFoot, OpenBadge, Photo, PriceFact, SportChip, StatusBadge, UiIcon } from './bits';
 import { isFavorite, toggleFavorite } from '../core/favorites';
 import { FEATURE_ICON, type UiIconName } from './uiIcons';
-import { onlineEnabled } from '../core/online';
+import { onlineEnabled, type ReportKind } from '../core/online';
+import { VenueRow } from './Browse';
+import { CourtArt } from './CourtArt';
+import type { Near } from './near';
 import { SectionsView, TodayLine } from './SectionsView';
 
 interface Props {
   venue: ListedVenue;
+  /** For "Nearby". */
+  venues: ListedVenue[];
+  /** Where the user is, for the distance and the walk. */
+  near: Near | undefined;
+  /** Edit and delete are for the site's owner; visitors report a problem instead. */
+  owner: boolean;
   metro: MetroStation[];
   coaches: ListedCoach[];
   onClose: () => void;
@@ -22,15 +33,37 @@ interface Props {
   onShare: (url: string, title: string) => void;
 }
 
-export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onShare }: Props) {
+export function VenueDetail({ venue: v, venues, near, owner, metro, coaches, onClose, onDelete, onShare }: Props) {
   const { t, lang } = useLang();
   const [big, setBig] = useState<string>();
   const [fav, setFav] = useState(() => isFavorite(v.id));
   useEffect(() => setFav(isFavorite(v.id)), [v.id]);
-  const name = displayName(v, lang, t('unnamed'));
+  const name = displayName(v, lang);
   const station = nearestMetro(v.lat, v.lng, metro);
   const stationName = station ? (lang === 'ru' ? station.station.ru : lang === 'az' ? undefined : station.station.en) ?? station.station.name : '';
   const kind = KINDS.find((k) => k.id === v.kind)?.names[lang];
+
+  const own = hasOwnName(v);
+  const away = near && distance(near.lat, near.lng, v.lat, v.lng);
+  const missing = (
+    [
+      [!v.hours && v.kind !== 'outdoor', 'hours', 'clock', t('addHours')],
+      [!v.phone && v.kind !== 'outdoor', 'phone', 'phone', t('addPhoneNo')],
+      [!v.photos.length, 'photos', 'camera', t('addPhotosShort')],
+    ] as [boolean, ReportKind, UiIconName, string][]
+  )
+    .filter(([gone]) => gone)
+    .map(([, ...rest]) => rest);
+  // Others nearby, first of the same sport: this one may be closed, full or far.
+  const around = useMemo(() => {
+    const mine: SportId[] = v.sports.filter((s) => s !== 'other');
+    return venues
+      .filter((x) => x.id !== v.id && (mine.length ? x.sports.some((s) => mine.includes(s)) : hasOwnName(x)))
+      .map((x) => ({ x, d: distance(v.lat, v.lng, x.lat, x.lng) }))
+      .filter(({ d }) => d < 6000)
+      .sort((a, b) => a.d - b.d)
+      .slice(0, 4);
+  }, [v, venues]);
 
   const share = () => onShare(venueLink(v.id, lang), name);
 
@@ -52,7 +85,7 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
   const rows: [string, UiIconName, string | undefined][] = [
     [t('address'), 'pin', [v.address, v.settlement].filter(Boolean).join(', ') || undefined],
     [t('landmark'), 'flag', v.landmark],
-    [t('hours'), 'clock', v.hours],
+    [t('hours'), 'clock', hoursTable(v.hours)?.map(([days, x]) => (x === '24/7' ? x : `${formatDays(days, lang, t('everyDay'))}: ${x || t('closed')}`)).join('\n') ?? v.hours],
     [t('pitchSize'), 'catalog', v.pitchSize],
     [t('surface'), 'catalog', v.surface],
   ];
@@ -72,21 +105,18 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
           title={fav ? t('favorited') : t('favorite')}
           onClick={() => setFav(toggleFavorite(v.id))}
         >
-          <UiIcon name={fav ? 'starFilled' : 'star'} size={20} /> <span className="hide-sm">{fav ? t('favorited') : t('favorite')}</span>
+          <UiIcon name={fav ? 'heartFilled' : 'heart'} size={22} /> <span className="hide-sm">{fav ? t('favorited') : t('favorite')}</span>
         </button>
-        <button className="btn btn--ghost" onClick={() => go(`/edit/${encodeURIComponent(v.id)}`)}>
-          <UiIcon name="edit" /> {t('edit')}
-        </button>
+        {owner && (
+          <button className="btn btn--ghost" onClick={() => go(`/edit/${encodeURIComponent(v.id)}`)}>
+            <UiIcon name="edit" /> {t('edit')}
+          </button>
+        )}
       </div>
 
       {v.photos.length === 0 && (
-        <div className="detail-hero" style={{ '--c': SPORT_BY_ID[v.sports[0] ?? 'other'].color } as React.CSSProperties} aria-hidden="true">
-          {v.sports
-            .filter((x) => x !== 'other' || v.sports.length === 1)
-            .slice(0, 3)
-            .map((x) => (
-              <SportIcon key={x} id={x} size={56} badge />
-            ))}
+        <div className="hero" aria-hidden="true">
+          <CourtArt sport={v.sports[0] ?? 'other'} />
         </div>
       )}
       {v.photos.length > 0 && (
@@ -104,14 +134,21 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
         {name}
       </h2>
       <div className="detail-sub">
-        {kind}
-        {v.district ? ` · ${DISTRICT_BY_ID[v.district].names[lang]}` : ''}
+        {[own && kind, v.district && DISTRICT_BY_ID[v.district].names[lang], !own && station && t('atMetro', { name: stationName })].filter(Boolean).join(' · ')}
       </div>
-      <StatusBadge v={v} />
+      <div className="detail-status">
+        <OpenBadge hours={v.hours} />
+        {away !== undefined && (
+          <span className="away">
+            <UiIcon name="walk" size={16} /> {formatDistance(away, t)}
+            {onFoot(away) ? ` · ${t('onFoot', { n: onFoot(away)! })}` : ''}
+          </span>
+        )}
+        <StatusBadge v={v} />
+      </div>
       <TodayLine sections={v.sections} />
-      <OpenBadge hours={v.hours} />
       <div className="chips">
-        {v.sports.map((s) => (
+        {(own || v.sports.length > 1 ? v.sports : []).filter((s) => s !== 'other').map((s) => (
           <SportChip key={s} id={s} />
         ))}
       </div>
@@ -216,11 +253,37 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
 
       {v.description && <p className="description">{v.description}</p>}
 
-      {/* Visitors keep the map right: closed, new phone, other hours, new photos. */}
+      {/* Most places miss something: ask for exactly that, one tap from the answer. */}
       {onlineEnabled && v.status !== 'draft' && (
-        <button className="btn btn--wide report-btn" onClick={() => go(`/report/${encodeURIComponent(v.id)}`)}>
-          <UiIcon name="flag" /> {t('report')}
-        </button>
+        <section className="help">
+          {missing.length > 0 && (
+            <>
+              <h3>{t('helpTitle')}</h3>
+              <p>{t('helpText')}</p>
+              <div className="chips">
+                {missing.map(([k, icon, label]) => (
+                  <button key={k} className="chip" onClick={() => go(`/report/${encodeURIComponent(v.id)}/${k}`)}>
+                    <UiIcon name={icon} /> {label}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          <button className="btn btn--link" onClick={() => go(`/report/${encodeURIComponent(v.id)}`)}>
+            <UiIcon name="flag" size={16} /> {t('report')}
+          </button>
+        </section>
+      )}
+
+      {around.length > 0 && (
+        <section className="around">
+          <h3>{t('nearbySame')}</h3>
+          <ul className="rows">
+            {around.map(({ x, d }) => (
+              <VenueRow key={x.id} v={x} d={d} onSelect={(id) => go(`/v/${encodeURIComponent(id)}`)} />
+            ))}
+          </ul>
+        </section>
       )}
 
       <div className="detail-foot">
@@ -234,9 +297,11 @@ export function VenueDetail({ venue: v, metro, coaches, onClose, onDelete, onSha
             {t('viewOnOsm')}
           </a>
         )}
-        <button className="btn btn--link btn--danger" onClick={() => onDelete(v)}>
-          {v.source === 'osm' ? t('hide') : t('delete')}
-        </button>
+        {owner && (
+          <button className="btn btn--link btn--danger" onClick={() => onDelete(v)}>
+            {v.source === 'osm' ? t('hide') : t('delete')}
+          </button>
+        )}
       </div>
 
       {big &&

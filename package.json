@@ -26,6 +26,7 @@
     "pages": "tsx scripts/seo-pages.ts"
   },
   "dependencies": {
+    "@fontsource-variable/geologica": "^5.3.1",
     "@maplibre/maplibre-gl-leaflet": "^0.1.4",
     "@supabase/supabase-js": "^2.120.1",
     "exifr": "^7.1.3",

@@ -1,9 +1,10 @@
+import { describePlace, inferSports } from './naming';
 import { DISTRICT_BY_ID, SPORT_BY_ID } from './catalog';
 import { nearestMetro } from './geo';
 import { fold } from './search';
 import { cleanCoaches, cleanVenues } from './validate';
 import { fetchOnlineVenues } from './online';
-import type { Coach, DistrictShape, Lang, ListedCoach, ListedVenue, MetroStation, Venue, VenueStatus } from './types';
+import type { Coach, DistrictShape, ListedCoach, ListedVenue, MetroStation, Venue, VenueStatus } from './types';
 
 export interface DataSet {
   osm: Venue[];
@@ -45,7 +46,7 @@ export async function loadDataSet(): Promise<DataSet> {
 }
 
 function haystack(v: Venue, metro: MetroStation[], coachNames: Map<string, string>): string {
-  const parts = [v.name, v.address, v.landmark, v.settlement, v.description, v.instagram];
+  const parts = [v.name, describePlace(v, 'az'), describePlace(v, 'ru'), describePlace(v, 'en'), describePlace(v, 'zh'), v.address, v.landmark, v.settlement, v.description, v.instagram];
   for (const s of v.sections ?? [])
     parts.push(s.coach, s.coachId && coachNames.get(s.coachId), s.note, ...s.sessions.map((x) => x.group));
   if (v.district) parts.push(...Object.values(DISTRICT_BY_ID[v.district].names));
@@ -70,16 +71,10 @@ export function mergeVenues(data: DataSet, local: Venue[], coaches: ListedCoach[
   const out: ListedVenue[] = [];
   for (const { v, status } of byId.values()) {
     if (v.deleted) continue;
-    out.push({ ...v, status, haystack: haystack(v, data.metro, coachNames) });
+    const known = { ...v, sports: inferSports(v) };
+    out.push({ ...known, status, haystack: haystack(known, data.metro, coachNames) });
   }
   return out;
-}
-
-/** "Futbol meydançası", or the name if there is one. */
-export function displayName(v: Venue, lang: Lang, unnamed: string): string {
-  if (v.name.trim()) return v.name;
-  const sport = SPORT_BY_ID[v.sports[0] ?? 'other'];
-  return v.sports[0] && v.sports[0] !== 'other' ? `${sport.names[lang]} · ${unnamed}` : unnamed;
 }
 
 /** Published coaches with this device's drafts on top; tombstones hide a coach. */

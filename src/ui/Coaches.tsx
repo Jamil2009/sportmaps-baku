@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { SPORT_BY_ID, SPORTS } from '../core/catalog';
-import { displayName } from '../core/data';
+import { displayName } from '../core/naming';
 import { formatPhone, normalizePhone, whatsappLink } from '../core/phone';
 import { addPhoto, newId } from '../core/photos';
 import { formatDays, formatTime } from '../core/schedule';
@@ -185,7 +185,7 @@ export function CoachPage({
           <a key={v.id + s.id} className="card coach-place" href={`#/v/${encodeURIComponent(v.id)}`}>
             <div className="card-body">
               <div className="card-title">
-                <span>{displayName(v, lang, t('unnamed'))}</span>
+                <span>{displayName(v, lang)}</span>
               </div>
               <div className="card-meta">
                 <SportIcon id={s.sport} size={14} /> {SPORT_BY_ID[s.sport].names[lang]}

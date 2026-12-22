@@ -2,8 +2,11 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { preloadBasemap } from './ui/basemap';
-import './styles.css';
-import './design.css';
+import '@fontsource-variable/geologica/wght.css';
+import './app.css';
+import { startTheme } from './core/theme';
+
+startTheme();
 
 // The map library and style download while the venue data loads, not after it.
 void preloadBasemap().catch(() => {});

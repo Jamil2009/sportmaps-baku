@@ -9,7 +9,9 @@ export type Route =
   | { name: 'check' }
   | { name: 'batch' }
   | { name: 'suggest' }
-  | { name: 'report'; id: string }
+  | { name: 'report'; id: string; kind?: string }
+  | { name: 'saved' }
+  | { name: 'menu' }
   | { name: 'moderate' }
   | { name: 'about' }
   | { name: 'coaches' }
@@ -31,7 +33,9 @@ export function parseHash(hash: string): Route {
   if (parts[0] === 'check') return { name: 'check' };
   if (parts[0] === 'batch') return { name: 'batch' };
   if (parts[0] === 'suggest') return { name: 'suggest' };
-  if (parts[0] === 'report' && parts[1]) return { name: 'report', id: parts[1] };
+  if (parts[0] === 'report' && parts[1]) return { name: 'report', id: parts[1], ...(parts[2] ? { kind: parts[2] } : {}) };
+  if (parts[0] === 'saved') return { name: 'saved' };
+  if (parts[0] === 'menu') return { name: 'menu' };
   if (parts[0] === 'moderate') return { name: 'moderate' };
   if (parts[0] === 'about') return { name: 'about' };
   if (parts[0] === 'coaches') return parts[1] === 'add' ? { name: 'coach-add' } : { name: 'coaches' };

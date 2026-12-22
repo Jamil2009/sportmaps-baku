@@ -98,6 +98,30 @@ export type OpenStatus =
   | { open: true; allDay: boolean; until?: string }
   | { open: false; opensAt?: string };
 
+/** Now on a Baku clock (UTC+4 all year), whatever the phone's time zone: read it with getHours() and getDay(). */
+export const bakuNow = (now = new Date()): Date => new Date(now.getTime() + (now.getTimezoneOffset() + 240) * 60000);
+
+/**
+ * The week as [days, times] groups for showing in the reader's language; no times = closed.
+ * Undefined if the text says more than days and times ("by appointment"): then show it as written.
+ */
+export function hoursTable(hours: string | undefined): [number[], string][] | undefined {
+  const week = parseHours(hours);
+  if (!week) return undefined;
+  const rest = hours!
+    .replace(TIME_RANGE, ' ')
+    .replace(new RegExp(`(?<![\\p{L}])(${DAY_TOKEN}|off|closed|выходной|закрыто|bağlıdır|istirahət|saat)(?![\\p{L}])`, 'giu'), ' ')
+    .replace(new RegExp(`${EVERY_DAY.source}|${WEEKDAYS.source}|${WEEKEND.source}|круглосуточно`, 'giu'), ' ')
+    .replace(/24\s*\/\s*7|00:00\s*[-–]\s*24:00/g, ' ');
+  if (/\p{L}/u.test(rest)) return undefined;
+  const groups = new Map<string, number[]>();
+  for (const d of ALL) {
+    const text = (week.get(d) ?? []).map(([s, e]) => (e - s >= 1440 ? '24/7' : `${hhmm(s)}–${e === 1440 ? '24:00' : hhmm(e)}`)).join(', ');
+    groups.set(text, [...(groups.get(text) ?? []), d]);
+  }
+  return [...groups].map(([text, days]) => [days, text]);
+}
+
 const hhmm = (min: number) => {
   const m = ((min % 1440) + 1440) % 1440;
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;

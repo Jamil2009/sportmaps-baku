@@ -15,6 +15,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DISTRICT_BY_ID, DISTRICTS, FEATURES, KINDS, SPORT_BY_ID, SPORTS } from '../src/core/catalog';
 import { distance, nearestMetro } from '../src/core/geo';
+import { hoursTable } from '../src/core/hours';
+import { displayName, hasOwnName, inferSports } from '../src/core/naming';
 import { priceSigns } from '../src/core/price';
 import { allSports, formatDays, formatTime } from '../src/core/schedule';
 import type { DistrictId, Lang, MetroStation, SportId, Venue } from '../src/core/types';
@@ -22,10 +24,10 @@ import { cleanVenues } from '../src/core/validate';
 import { sportSvg } from '../src/core/sportIcons';
 import { FEATURE_ICON, UI_ICONS, type UiIconName } from '../src/ui/uiIcons';
 
-/** A sport icon in the sport's colour (chips, lists). */
-const sIco = (id: SportId, size = 18) => `<span class="si" style="color:${SPORT_BY_ID[id].color}">${sportSvg(id, size)}</span>`;
-/** A white sport icon on a circle of its colour (page titles). */
-const sBadge = (id: SportId) => `<span class="sb" style="background:${SPORT_BY_ID[id].color}">${sportSvg(id, 24)}</span>`;
+/** A sport icon (chips, lists). */
+const sIco = (id: SportId, size = 18) => `<span class="si">${sportSvg(id, size)}</span>`;
+/** A sport icon on a tile (page titles). */
+const sBadge = (id: SportId) => `<span class="sb">${sportSvg(id, 24)}</span>`;
 const uIco = (name: UiIconName) =>
   `<svg class="ui" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${UI_ICONS[name]}</svg>`;
 
@@ -97,7 +99,8 @@ const W = {
     zh: '营业时间、电话和路线 — SportMaps Baku。',
   },
   notFound: { az: 'Səhifə tapılmadı', ru: 'Страница не найдена', en: 'Page not found', zh: '页面未找到' },
-  unnamed: { az: 'adsız', ru: 'без названия', en: 'unnamed', zh: '未命名' },
+  everyDay: { az: 'Hər gün', ru: 'Ежедневно', en: 'Every day', zh: '每天' },
+  closed: { az: 'bağlıdır', ru: 'закрыто', en: 'closed', zh: '休息' },
 } satisfies Record<string, Record<Lang, string>>;
 
 const LANG_LABEL: Record<Lang, string> = { az: 'AZ', ru: 'RU', en: 'EN', zh: '中文' };
@@ -163,8 +166,8 @@ async function loadVenues(): Promise<{ items: Item[]; metro: MetroStation[] }> {
     const prev = byId.get(v.id);
     if (!prev || prev.osm || prev.updatedAt <= v.updatedAt) byId.set(v.id, { ...v, osm: false });
   }
-  // Unnamed imported places ("a pitch") would be thin pages: they stay on the map only.
-  const items = [...byId.values()].filter((v) => !v.deleted && (!v.osm || v.name.trim()));
+  // Nameless imported places ("Stadium") would be thin pages: they stay on the map only.
+  const items = [...byId.values()].filter((v) => !v.deleted && (!v.osm || hasOwnName(v))).map((v) => ({ ...v, sports: inferSports(v) }));
   return { items, metro };
 }
 
@@ -175,17 +178,15 @@ const placeUrl = (lang: Lang, id: string) => `${SITE}${lang}/v/${enc(id)}/`;
 const listUrl = (lang: Lang, sport: SportId, district?: DistrictId) => `${SITE}${lang}/${sport}/${district ? `${district}/` : ''}`;
 const hubUrl = (lang: Lang) => `${SITE}${lang}/`;
 const appUrl = (lang: Lang, id?: string) => `${SITE}?lang=${lang}${id ? `#/v/${enc(id)}` : ''}`;
+/** The app with this list's filters already on. */
+const appListUrl = (lang: Lang, sport: SportId, district?: DistrictId) => `${SITE}?lang=${lang}&amp;sport=${sport}${district ? `&amp;district=${district}` : ''}`;
 
 const photoUrl = (id: string, thumb = false) =>
   id.startsWith('r_') && SUPABASE
     ? `${SUPABASE}/storage/v1/object/public/photos/${id}${thumb ? '_t' : ''}.jpg`
     : `${SITE}data/photos/${id}${thumb ? '_t' : ''}.jpg`;
 
-const nameOf = (v: Venue, lang: Lang) => {
-  if (v.name.trim()) return v.name.trim();
-  const sport = SPORT_BY_ID[v.sports[0] ?? 'other'].names[lang];
-  return `${sport} · ${W.unnamed[lang]}`;
-};
+const nameOf = (v: Venue, lang: Lang) => displayName(v, lang);
 const sportsOf = (v: Venue) => allSports(v.sports, v.sections ?? []);
 const metroName = (m: MetroStation, lang: Lang) =>
   (lang === 'ru' ? m.ru : lang === 'en' || lang === 'zh' ? m.en : undefined) ?? m.name;
@@ -198,22 +199,22 @@ const fmtDist = (metres: number, lang: Lang) => {
 // ── Page shell ────────────────────────────────────────────────────────────────────────────────
 
 const CSS = `
-:root{--g:#0b6e4f;--g2:#0e9567;--ink:#14211c;--mu:#5b6963;--line:#dfe7e3;--bg:#f4f7f5;--card:#fff;color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root{--g:#2fbf86;--g2:#46d09a;--ink:#e7efeb;--mu:#9aaba3;--line:#26332e;--bg:#0d1412;--card:#141d1a}}
+:root{--g:#0b4a37;--on:#fff;--soft:#e1ece5;--link:#0b5a42;--ink:#0e1f19;--mu:#55675e;--line:#dbe3dd;--bg:#f1f4f1;--card:#fff;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--g:#d9f24b;--on:#18270a;--soft:#1b3a2e;--link:#8cddb8;--ink:#e9f1ec;--mu:#9db0a6;--line:#24372f;--bg:#0a1310;--card:#121e19}}
 *{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
-a{color:var(--g)}header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line)}
-.brand{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--ink);text-decoration:none}.brand b{color:var(--g)}
+a{color:var(--link)}header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--ink);text-decoration:none}.brand b{font-weight:800}
 .langs{margin-left:auto;display:flex;gap:4px}.langs a{padding:6px 9px;border-radius:8px;text-decoration:none;font-size:14px;color:var(--mu)}
 .langs a[aria-current]{background:var(--bg);color:var(--ink);font-weight:600}
 main{max-width:760px;margin:0 auto;padding:16px}.crumbs{font-size:14px;color:var(--mu)}.crumbs a{color:var(--mu)}
 h1{font-size:28px;line-height:1.2;margin:10px 0 4px}h2{font-size:19px;margin:28px 0 10px}.sub{color:var(--mu);margin:0 0 10px}
 .photo{width:100%;max-height:420px;object-fit:cover;border-radius:16px;background:var(--line);display:block}
 .chips{display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:10px 0;list-style:none}
-.chips a,.chips span{display:inline-block;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);text-decoration:none;color:var(--ink);font-size:14px}
-.status{font-size:14px;color:var(--mu)}.ok{color:var(--g);font-weight:600}
+.chips li>a,.chips li>span{display:inline-block;padding:6px 12px;border:1px solid var(--line);border-radius:11px;background:var(--card);text-decoration:none;color:var(--ink);font-size:14px}
+.status{font-size:14px;color:var(--mu)}.ok{color:var(--link);font-weight:600}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
 .btn{display:inline-flex;align-items:center;gap:6px;min-height:46px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;font-weight:600}
-.btn.primary{background:var(--g);border-color:var(--g);color:#fff}@media (prefers-color-scheme:dark){.btn.primary{color:#06140e}}
+.btn.primary{background:var(--g);border-color:var(--g);color:var(--on)}
 dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:16px 0;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:16px}
 dt{color:var(--mu)}dd{margin:0;overflow-wrap:anywhere}
 .list{list-style:none;padding:0;margin:0;display:grid;gap:8px}
@@ -222,12 +223,12 @@ dt{color:var(--mu)}dd{margin:0;overflow-wrap:anywhere}
 .cls li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
 .grid{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0}
 .si,.ui{display:inline-block;vertical-align:-.25em}.si svg{display:block}
-.sb{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;color:#fff;vertical-align:-.2em;margin-right:4px}.sb svg{display:block}
-@media (prefers-color-scheme:dark){.si{filter:brightness(1.6)}}
+.sb{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:11px;background:var(--soft);color:var(--link);vertical-align:-.2em;margin-right:4px}.sb svg{display:block}
+.si{color:var(--link)}
 footer{max-width:760px;margin:24px auto 40px;padding:0 16px;color:var(--mu);font-size:14px}
 `;
 
-const LOGO = `<svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0b6e4f"/><path d="M32 9c-9.4 0-17 7.4-17 16.6C15 38 32 55 32 55s17-17 17-29.4C49 16.4 41.4 9 32 9z" fill="#fff"/><circle cx="32" cy="25.5" r="9.5" fill="#0b6e4f"/><circle cx="32" cy="25.5" r="3.2" fill="#fff"/></svg>`;
+const LOGO = fs.readFileSync('public/icon.svg', 'utf8').replace('<svg ', '<svg width="28" height="28" aria-hidden="true" ');
 
 const CSP = [
   "default-src 'none'",
@@ -273,14 +274,14 @@ ${alt}
 <meta property="og:image" content="${esc(image)}">
 <meta property="og:locale" content="${LOCALE[s.lang].replace('-', '_')}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0b6e4f">
+<meta name="theme-color" content="#0b4a37">
 <link rel="icon" type="image/svg+xml" href="${SITE}icon.svg">
 <style>${CSS}</style>
 ${ld}
 </head>
 <body>
 <header>
-<a class="brand" href="${hubUrl(s.lang)}">${LOGO}<span><b>SportMaps</b> Baku</span></a>
+<a class="brand" href="${hubUrl(s.lang)}">${LOGO}<span>SportMaps <b>Baku</b></span></a>
 <nav class="langs" aria-label="Language">${LANGS.map((l) => `<a href="${esc(s.alternates[l])}" hreflang="${l}" lang="${l}"${l === s.lang ? ' aria-current="page"' : ''}>${LANG_LABEL[l]}</a>`).join('')}</nav>
 </header>
 <main>
@@ -321,7 +322,7 @@ function placePage(v: Item, lang: Lang, all: Item[], metro: MetroStation[]): str
   const addr = [v.address, v.settlement, v.landmark].filter(Boolean).join(', ');
   if (addr) facts.push([W.address[lang], esc(addr)]);
   if (m) facts.push([W.metro[lang], `${esc(metroName(m.station, lang))} · ${fmtDist(m.metres, lang)}`]);
-  if (v.hours) facts.push([W.hours[lang], esc(v.hours)]);
+  if (v.hours) facts.push([W.hours[lang], hoursTable(v.hours)?.map(([d, x]) => (x === '24/7' ? x : `${esc(formatDays(d, lang, W.everyDay[lang]))}: ${x || W.closed[lang]}`)).join('<br>') ?? esc(v.hours)]);
   if (v.free) facts.push([W.price[lang], esc(W.free[lang])]);
   else if (v.priceLevel) facts.push([W.price[lang], esc(priceSigns(v.priceLevel) + (v.price ? ` · ≈ ${v.price}` : ''))]);
   if (v.phone) facts.push([W.phone[lang], `<a href="tel:${esc(v.phone)}">${esc(v.phone)}</a>`]);
@@ -480,7 +481,7 @@ async function main() {
 <nav class="crumbs"><a href="${hubUrl(lang)}">SportMaps Baku</a> › ${esc(sName)}</nav>
 <h1>${sBadge(sport)} ${esc(sName)} — ${esc(W.city[lang])}</h1>
 <p class="sub">${esc(fill(W.listIntro[lang], { sport: sName, where: W.city[lang] }))}</p>
-<div class="actions"><a class="btn primary" href="${appUrl(lang)}">${uIco('map')} ${esc(W.openMap[lang])}</a></div>
+<div class="actions"><a class="btn primary" href="${appListUrl(lang, sport)}">${uIco('map')} ${esc(W.openMap[lang])}</a></div>
 <h2>${esc(W.byDistrict[lang])}</h2>
 <ul class="grid chips">${districts.map((d) => `<li><a href="${listUrl(lang, sport, d.id)}">${esc(d.names[lang])} · ${inSport.filter((v) => v.district === d.id).length}</a></li>`).join('')}</ul>
 <h2>${esc(W.allPlaces[lang])}</h2>
@@ -498,7 +499,7 @@ ${listItems(inSport, lang, metro)}`;
 <nav class="crumbs"><a href="${hubUrl(lang)}">SportMaps Baku</a> › <a href="${listUrl(lang, sport)}">${esc(sName)}</a> › ${esc(dName)}</nav>
 <h1>${sBadge(sport)} ${esc(sName)} — ${esc(where)}</h1>
 <p class="sub">${esc(fill(W.listIntro[lang], { sport: sName, where }))} ${esc(places(here.length, lang))}.</p>
-<div class="actions"><a class="btn primary" href="${appUrl(lang)}">${uIco('map')} ${esc(W.openMap[lang])}</a></div>
+<div class="actions"><a class="btn primary" href="${appListUrl(lang, sport, d.id)}">${uIco('map')} ${esc(W.openMap[lang])}</a></div>
 ${listItems(here, lang, metro)}
 ${others.length ? `<h2>${esc(W.otherDistricts[lang])}</h2><ul class="grid chips">${others.map((x) => `<li><a href="${listUrl(lang, sport, x.id)}">${esc(x.names[lang])}</a></li>`).join('')}</ul>` : ''}`;
         write(
