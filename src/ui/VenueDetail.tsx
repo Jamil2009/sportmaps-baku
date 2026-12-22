@@ -4,6 +4,7 @@ import { DISTRICT_BY_ID, FEATURES, KINDS } from '../core/catalog';
 import { displayName, hasOwnName } from '../core/naming';
 import { distance, nearestMetro } from '../core/geo';
 import { hoursTable } from '../core/hours';
+import { fold } from '../core/search';
 import { formatDays } from '../core/schedule';
 import { formatPhone, whatsappLink } from '../core/phone';
 import type { ListedCoach, ListedVenue, MetroStation, SportId } from '../core/types';
@@ -84,7 +85,8 @@ export function VenueDetail({ venue: v, venues, near, owner, metro, coaches, onC
 
   const rows: [string, UiIconName, string | undefined][] = [
     [t('address'), 'pin', [v.address, v.settlement].filter(Boolean).join(', ') || undefined],
-    [t('landmark'), 'flag', v.landmark],
+    // "m. Neftçilər" repeats the metro line above.
+    [t('landmark'), 'flag', station && v.landmark && /^m(etro)?[. ]/i.test(v.landmark) && fold(v.landmark).includes(fold(station.station.name)) ? undefined : v.landmark],
     [t('hours'), 'clock', hoursTable(v.hours)?.map(([days, x]) => (x === '24/7' ? x : `${formatDays(days, lang, t('everyDay'))}: ${x || t('closed')}`)).join('\n') ?? v.hours],
     [t('pitchSize'), 'catalog', v.pitchSize],
     [t('surface'), 'catalog', v.surface],

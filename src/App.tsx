@@ -13,6 +13,7 @@ import { MenuPage, SavedPage } from './ui/Menu';
 import { SearchBox } from './ui/SearchBox';
 import { countPending, currentModerator, hasStoredLogin, onlineEnabled } from './core/online';
 import { MapView } from './ui/MapView';
+import { PlaceCards } from './ui/PlaceCards';
 import { locate, type Near } from './ui/near';
 import { VenueDetail } from './ui/VenueDetail';
 
@@ -138,8 +139,10 @@ export function App() {
   const visible = useMemo(() => applyFilters(venues, shownFilters, near), [venues, shownFilters, near, favTick]); // eslint-disable-line
   const isPhone = useMedia('(max-width: 800px)');
   const filtering = !!filters.q || activeCount(filters) > 0;
-  const selectedId = route.name === 'venue' ? route.id : undefined;
+  const selectedId = route.name === 'venue' || (route.name === 'pin' && !isPhone) ? route.id : undefined;
   const selected = venues.find((v) => v.id === selectedId);
+  // On a phone a tap on the map shows a card first; the whole page opens from there.
+  const cardId = route.name === 'pin' && isPhone && visible.some((v) => v.id === route.id) ? route.id : undefined;
 
   // The chosen point stays on this device only (localStorage), so the app reopens "near me".
   const setNear = (n: Near | undefined, openList = false) => {
@@ -190,6 +193,19 @@ export function App() {
     if (!selectedId && sideRef.current) listScroll.current = sideRef.current.scrollTop;
     go(`/v/${encodeURIComponent(id)}`);
   };
+  // A filter (or a deleted place) took the chosen card away: back to the plain map.
+  const lostCard = !!data && route.name === 'pin' && isPhone && !cardId;
+  useEffect(() => {
+    if (lostCard) replaceRoute('/');
+  }, [lostCard]);
+  const openPin = (id: string) => {
+    if (!isPhone) return openVenue(id);
+    setListOpen(false);
+    const path = `/pin/${encodeURIComponent(id)}`;
+    // One step back leaves the cards, however many of them were looked through.
+    if (route.name === 'pin') replaceRoute(path);
+    else go(path);
+  };
   useEffect(() => {
     if (!selectedId && sideRef.current) sideRef.current.scrollTop = listScroll.current;
     else if (selectedId && sideRef.current) sideRef.current.scrollTop = 0;
@@ -197,7 +213,7 @@ export function App() {
 
   const ctx = useMemo(() => ({ lang, t, setLang }), [lang, t]);
   // Phone bottom menu: everywhere except full-screen forms.
-  const browsing = route.name === 'home' || route.name === 'venue';
+  const browsing = route.name === 'home' || route.name === 'venue' || route.name === 'pin';
   const showTabs = !['add', 'edit', 'coach-add', 'coach-edit', 'suggest', 'report'].includes(route.name);
 
   // With the online part on, visitors' "+" suggests a place for moderation; the owner (logged in
@@ -367,7 +383,7 @@ export function App() {
   }
   else
     page = (
-      <div className={`browse ${listOpen ? 'browse--list' : ''} ${selected ? 'browse--detail' : ''}`}>
+      <div className={`browse ${listOpen ? 'browse--list' : ''} ${selected ? 'browse--detail' : ''} ${cardId ? 'browse--card' : ''}`}>
         <aside className="side" ref={sideRef}>
           {selected && (
             <VenueDetail
@@ -404,8 +420,17 @@ export function App() {
         </aside>
         {sheetOpen && <FilterSheet venues={venues} filters={filters} setFilters={setFilters} near={near} left={visible.length} onClose={() => setSheetOpen(false)} />}
         <main className="map-area">
-          <MapView venues={visible} selectedId={selectedId} userPos={near} radiusKm={filters.radius} onSelect={openVenue} />
-          {!selected && filtering && (
+          <MapView
+            venues={visible}
+            selectedId={selectedId ?? cardId}
+            cover={!isPhone ? undefined : selectedId ? 'page' : cardId ? 'card' : undefined}
+            userPos={near}
+            radiusKm={filters.radius}
+            onSelect={openPin}
+            onClear={() => cardId && goBack('/')}
+          />
+          {cardId && <PlaceCards venues={visible} id={cardId} near={near} onChange={openPin} onOpen={openVenue} />}
+          {!selected && !cardId && filtering && (
             <button className="map-count" onClick={goList}>
               {visible.length === 1 && lang === 'en' ? '1 place' : t('venuesCount', { n: visible.length })} <UiIcon name="list" />
             </button>

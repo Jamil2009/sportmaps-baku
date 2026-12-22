@@ -12,47 +12,86 @@ export const richness = (v: ListedVenue): number =>
   (hasOwnName(v) ? 4 : 0) +
   (v.sports[0] !== 'other' ? 2 : 0);
 
-/** Pixels between two icons: roomier over the whole city, everything on its own when close up. */
-export const gapAt = (zoom: number): number => (zoom <= 11 ? 50 : zoom <= 13 ? 44 : zoom <= 15 ? 36 : zoom === 16 ? 28 : 0);
+/** How crowded the map may get at a zoom: calm over the whole city, everything when close up. */
+export interface Density {
+  /** Free pixels around a label. */
+  gap: number;
+  /** Places without room for a label (or without a name) may show just their sport. */
+  tiles: boolean;
+  /** Pixels between two dots; the ones in between appear on coming closer. */
+  dotGap: number;
+}
+export const densityAt = (zoom: number): Density =>
+  zoom <= 11
+    ? { gap: 22, tiles: false, dotGap: 16 }
+    : zoom <= 13
+      ? { gap: 14, tiles: false, dotGap: 14 }
+      : zoom <= 15
+        ? { gap: 8, tiles: true, dotGap: 8 }
+        : { gap: 4, tiles: true, dotGap: 0 };
 
 export interface PinLayout {
-  /** Drawn as an icon of the sport. */
-  icons: ListedVenue[];
-  /** Drawn as a small dot, because an icon has no room or has nothing to say. */
+  /** The sport and the name. */
+  labels: ListedVenue[];
+  /** Only the sport. */
+  tiles: ListedVenue[];
+  /** A small dot: there is something here, come closer. */
   dots: ListedVenue[];
 }
 
+export const LABEL_H = 32;
+export const TILE = 32;
+/** The little point under a label or a tile that touches the exact spot. */
+export const TAIL = 6;
+
+type Box = [left: number, top: number, right: number, bottom: number];
+const above = (x: number, y: number, w: number, h: number): Box => [x - w / 2, y - TAIL - h, x + w / 2, y];
+const meet = (a: Box, b: Box, gap: number) => a[0] < b[2] + gap && a[2] > b[0] - gap && a[1] < b[3] + gap && a[3] > b[1] - gap;
+
 /**
- * Which places get an icon at this zoom and which only a dot. The places we know most about choose
- * first; an icon needs `gap` free pixels around it. It looks at all places, not just the visible
- * ones, so panning never changes anything. Dots that would sit under an icon are left out until
- * the map is close enough to tell them apart.
+ * What each place looks like at this zoom, like the names on a paper map: the places we know most
+ * about get a label first, and no two labels touch. It looks at all places, not just the visible
+ * ones, so panning never changes anything.
  */
-export function layoutPins(venues: ListedVenue[], project: (v: ListedVenue) => { x: number; y: number }, gap: number): PinLayout {
-  const icons: ListedVenue[] = [];
-  const waiting: { v: ListedVenue; x: number; y: number }[] = [];
-  const cells = new Map<string, { x: number; y: number }[]>();
-  const size = Math.max(gap, 1);
-  const near = (x: number, y: number, d: number) => {
-    const cx = Math.floor(x / size);
-    const cy = Math.floor(y / size);
-    for (let i = cx - 1; i <= cx + 1; i++)
-      for (let j = cy - 1; j <= cy + 1; j++) for (const p of cells.get(`${i}:${j}`) ?? []) if (Math.hypot(p.x - x, p.y - y) < d) return true;
-    return false;
-  };
-  const ranked = venues.map((v) => ({ v, r: richness(v) })).sort((a, b) => b.r - a.r || (a.v.id < b.v.id ? -1 : 1));
-  for (const { v } of ranked) {
-    const { x, y } = project(v);
-    // A nameless ground of unknown sport: an icon would promise more than we know.
-    const plain = v.sports[0] === 'other' && !hasOwnName(v) && !v.verifiedAt;
-    if (plain || (gap && near(x, y, gap))) {
-      waiting.push({ v, x, y });
+export function layoutPins(
+  venues: ListedVenue[],
+  project: (v: ListedVenue) => { x: number; y: number },
+  labelWidth: (v: ListedVenue) => number,
+  { gap, tiles: allowTiles, dotGap }: Density,
+): PinLayout {
+  const out: PinLayout = { labels: [], tiles: [], dots: [] };
+  const taken: Box[] = [];
+  const free = (b: Box) => !taken.some((t) => meet(t, b, gap));
+  const ranked = venues.map((v) => ({ v, r: richness(v), ...project(v) })).sort((a, b) => b.r - a.r || (a.v.id < b.v.id ? -1 : 1));
+
+  const unnamed: typeof ranked = [];
+  for (const p of ranked) {
+    // "Football pitch" three hundred times would say nothing: names are for places that have one.
+    const box = hasOwnName(p.v) || p.v.verifiedAt ? above(p.x, p.y, labelWidth(p.v), LABEL_H) : undefined;
+    if (!box || !free(box)) {
+      unnamed.push(p);
       continue;
     }
-    icons.push(v);
-    const key = `${Math.floor(x / size)}:${Math.floor(y / size)}`;
-    cells.set(key, [...(cells.get(key) ?? []), { x, y }]);
+    taken.push(box);
+    out.labels.push(p.v);
   }
-  const hidden = Math.min(gap, 18);
-  return { icons, dots: waiting.filter((p) => !hidden || !near(p.x, p.y, hidden)).map((p) => p.v) };
+  const rest: typeof ranked = [];
+  for (const p of unnamed) {
+    const box = above(p.x, p.y, TILE, TILE);
+    if (!allowTiles || !free(box)) {
+      rest.push(p);
+      continue;
+    }
+    taken.push(box);
+    out.tiles.push(p.v);
+  }
+  const dots: { x: number; y: number }[] = [];
+  for (const p of rest) {
+    const spot: Box = [p.x, p.y, p.x, p.y];
+    // Under a label a dot would only look like dirt at its edge; close up nothing may be missing.
+    if (dotGap && (taken.some((t) => meet(t, spot, 5)) || dots.some((d) => Math.hypot(d.x - p.x, d.y - p.y) < dotGap))) continue;
+    dots.push(p);
+    out.dots.push(p.v);
+  }
+  return out;
 }

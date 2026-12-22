@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 export type Route =
   | { name: 'home' }
   | { name: 'venue'; id: string }
+  /** The map with this place chosen: on a phone its card, on a computer the same as 'venue'. */
+  | { name: 'pin'; id: string }
   | { name: 'add' }
   | { name: 'edit'; id: string }
   | { name: 'data' }
@@ -27,6 +29,7 @@ export function parseHash(hash: string): Route {
     return { name: 'home' }; // a broken link (bad %-escape) must not blank the app
   }
   if (parts[0] === 'v' && parts[1]) return { name: 'venue', id: parts[1] };
+  if (parts[0] === 'pin' && parts[1]) return { name: 'pin', id: parts[1] };
   if (parts[0] === 'add') return { name: 'add' };
   if (parts[0] === 'edit' && parts[1]) return { name: 'edit', id: parts[1] };
   if (parts[0] === 'data') return { name: 'data' };

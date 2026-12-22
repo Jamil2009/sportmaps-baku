@@ -21,10 +21,7 @@ export function Photo({ id, thumb, alt, className }: { id: string; thumb: boolea
   return src ? <img src={src} alt={alt} className={className} loading="lazy" decoding="async" /> : <div className={`${className ?? ''} photo-skeleton`} />;
 }
 
-/**
- * A sport's icon. Plain: drawn in the sport's colour, for chips and text. badge: white on a circle
- * of the sport's colour (list cards, headers). The markup is our own constant, never user text.
- */
+/** A sport's drawing. The markup is our own constant, never user text. */
 export function SportIcon({ id, size = 20, className }: { id: SportId; size?: number; className?: string }) {
   const color = SPORT_BY_ID[id]?.color ?? SPORT_BY_ID.other.color;
   return (
@@ -118,8 +115,15 @@ export function OpenBadge({ hours }: { hours: string | undefined }) {
   const s = openStatus(hours, bakuNow());
   if (!s) return null;
   if (s.open)
-    return <span className="open-badge open-badge--open">● {s.allDay ? t('openAllDay') : t('openUntil', { time: s.until ?? '' })}</span>;
-  return <span className="open-badge">● {s.opensAt ? t('opensAt', { time: s.opensAt }) : t('closedNow')}</span>;
+    return <span className="open-badge open-badge--open">{s.allDay ? t('openAllDay') : t('openUntil', { time: s.until ?? '' })}</span>;
+  // "Closed" is the news, when it opens is the detail.
+  const [closed, ...rest] = (s.opensAt ? t('opensAt', { time: s.opensAt }) : t('closedNow')).split(' · ');
+  return (
+    <span className="open-badge">
+      {closed}
+      {rest.length > 0 && <small> · {rest.join(' · ')}</small>}
+    </span>
+  );
 }
 
 /**

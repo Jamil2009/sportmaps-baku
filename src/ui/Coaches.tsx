@@ -42,8 +42,8 @@ export function CoachList({ coaches, venues }: { coaches: ListedCoach[]; venues:
           <UiIcon name="back" /> {t('map')}
         </button>
         <h2>{t('coaches')}</h2>
-        <button className="btn btn--primary" onClick={() => go('/coaches/add')}>
-          {t('addCoach')}
+        <button className="btn btn--primary" onClick={() => go('/coaches/add')} aria-label={t('addCoach')} title={t('addCoach')}>
+          <UiIcon name="plus" />
         </button>
       </header>
       <section>

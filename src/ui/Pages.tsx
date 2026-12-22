@@ -175,7 +175,8 @@ export function AboutPage({ venues, coaches }: { venues: ListedVenue[]; coaches:
           </p>
         )}
         <div className="stats">
-          {stats.map(([label, n]) => (
+          {/* A row of zeros says nothing: a number appears once there is something to count. */}
+          {stats.filter(([, n]) => n > 0).map(([label, n]) => (
             <div key={label} className="stat">
               <strong>{n}</strong>
               <span>{label}</span>

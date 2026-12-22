@@ -7,7 +7,7 @@ import type { Lang } from '../core/types';
  * The map background: OpenFreeMap vector maps (OpenStreetMap data, free, no key). Vector tiles are
  * sharp at every zoom and on every screen, labels follow the interface language, and the dark
  * theme is a real dark map (no CSS filters, which are slow on phones). MapLibre is loaded on
- * demand, so the rest of the page does not wait for it; pins and clusters stay plain Leaflet.
+ * demand, so the rest of the page does not wait for it; pins stay plain Leaflet.
  */
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
 
@@ -50,9 +50,11 @@ function recolour(l: LayerSpecification, mode: 'light' | 'dark'): LayerSpecifica
   const dark = mode === 'dark';
   if (l.type === 'symbol') {
     const water = /^water/.test(l.id);
+    // The city and towns stay readable; districts and villages step back behind the labels.
+    const small = /^label_(other|village)$/.test(l.id);
     const paint = {
       ...l.paint,
-      'text-color': water ? (dark ? '#7fa6c4' : '#4a7694') : /^highway/.test(l.id) ? (dark ? '#959ca9' : '#6a707c') : dark ? '#e2e5ea' : '#262a32',
+      'text-color': water ? (dark ? '#7fa6c4' : '#4a7694') : /^highway/.test(l.id) || small ? (dark ? '#8d94a1' : '#777d89') : dark ? '#e2e5ea' : '#262a32',
       'text-halo-color': dark ? '#14171c' : '#ffffff',
       'text-halo-width': 1.2,
     };
@@ -79,7 +81,8 @@ function labelsIn(style: StyleSpecification, lang: Lang, mode: 'light' | 'dark')
     sources,
     layers: style.layers.map((l) => recolour(l, mode))
       // Shops, cafes and other points of interest would compete with the sports pins.
-      .filter((l) => !l.id.startsWith('poi'))
+      // Dotted district borders across the streets are noise here.
+      .filter((l) => !l.id.startsWith('poi') && !l.id.startsWith('boundary'))
       .map((l) => {
         if (l.type !== 'symbol' || !l.layout?.['text-field']) return l;
         if (!JSON.stringify(l.layout['text-field']).includes('name')) return l; // house numbers, road refs
