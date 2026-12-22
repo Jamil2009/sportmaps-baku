@@ -1,7 +1,7 @@
 /*
  * SportMaps Baku.
  * The interface is neutral: ink, white and greys. Orange is only for the main action. All other
- * colour belongs to the sports (--c, from catalog.ts) and to their courts (CourtArt.tsx).
+ * colour belongs to the sports: their drawings (sportArt.ts) and their courts (CourtArt.tsx).
  * Theme: <html data-theme>.
  */
 :root {
@@ -20,7 +20,7 @@
   --on-pick: #fff;
   --icon: #454b57;
   --link: #a8450b;
-  --ring: #fff;
+  --halo: #fff;
   --ok: #17703f;
   --shut: #8d4a35;
   --warn-bg: #fdf0d5;
@@ -43,7 +43,7 @@
   --on-pick: #16191f;
   --icon: #c5cad4;
   --link: #ffa877;
-  --ring: #14171c;
+  --halo: #f4f5f7;
   --ok: #7fdca4;
   --shut: #e3a892;
   --warn-bg: #3b2f17;
@@ -78,8 +78,6 @@ ul { margin: 0; }
 .hint { font-size: 14px; }
 .ui-ico, .sport-ico { display: inline-grid; place-items: center; flex: none; vertical-align: -0.2em; }
 .ui-ico svg, .sport-ico svg { display: block; }
-.sport-ico { color: var(--c); }
-[data-theme='dark'] .sport-ico { color: color-mix(in srgb, var(--c) 58%, #fff); }
 
 /* Shell */
 .app { height: 100%; height: 100dvh; display: flex; flex-direction: column; }
@@ -114,7 +112,7 @@ ul { margin: 0; }
 .chip .ui-ico { color: var(--icon); }
 .chip--static { min-height: 32px; padding: 3px 11px; border-color: transparent; background: var(--sunk); font-size: 14px; }
 .chip--on, .chip--count { background: var(--pick); border-color: var(--pick); color: var(--on-pick); }
-.chip--on .ui-ico, .chip--count .ui-ico, .chip.chip--on .sport-ico { color: inherit; }
+.chip--on .ui-ico, .chip--count .ui-ico { color: inherit; }
 .chip-text { max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
 input:not([type='checkbox'], [type='radio'], [type='file']), select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid var(--field); border-radius: 11px; background: var(--surface); font-size: 16px; }
 textarea { line-height: 1.45; }
@@ -179,13 +177,13 @@ input:not([type='checkbox']):focus, select:focus, textarea:focus { outline: 3px 
 .row { display: flex; align-items: center; border-top: 1px solid var(--line); }
 .row-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 11px 0; border: 0; background: none; text-align: left; }
 .row-pic { flex: none; width: 48px; height: 48px; border-radius: 12px; object-fit: cover; background: var(--sunk); }
-.row-pic--icon { display: grid; place-items: center; background: color-mix(in srgb, var(--c) 11%, var(--surface)); }
-[data-theme='dark'] .row-pic--icon { background: color-mix(in srgb, var(--c) 26%, var(--surface)); }
+.row-pic--icon { display: grid; place-items: center; background: none; }
 .row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .row-title { font-weight: 600; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .row-meta { color: var(--muted); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-.row-dist { flex: none; text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; }
+.row-dist { flex: none; align-self: flex-start; text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; }
+.row-main:has(.row-dist) .row-badges { margin-right: -104px; }
 .row-dist b { display: block; font-weight: 600; }
 .row-dist small { color: var(--muted); font-size: 12px; }
 @media (hover: hover) { .row-main:hover .row-title { color: var(--link); } }
@@ -210,14 +208,16 @@ input:not([type='checkbox']):focus, select:focus, textarea:focus { outline: 3px 
 /* Pins */
 .pin-wrap { background: none; border: 0; animation: appear 0.2s; }
 @keyframes appear { from { opacity: 0; } }
-.pin { position: relative; display: grid; place-items: center; width: 38px; height: 38px; border: 2px solid var(--ring); border-radius: 50% 50% 50% 5px; background: var(--c, var(--icon)); color: #fff; transform: rotate(-45deg); box-shadow: 0 2px 6px rgb(0 0 0 / 0.28); transition: transform 0.15s; }
+/* A place is the thing you play with (sportArt.ts), cut out with a thin edge like a sticker. */
+.thing { position: relative; transition: transform 0.15s; }
+.thing svg { display: block; }
+.halo * { fill: var(--halo); stroke: var(--halo) !important; stroke-width: 4.5; stroke-linejoin: round; stroke-linecap: round; stroke-opacity: 1; }
+.thing--draft { opacity: 0.65; }
+.thing i { position: absolute; right: -5px; top: -5px; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; border: 2px solid var(--halo); background: #17803d; color: #fff; }
+@media (hover: hover) { .pin-wrap:hover .thing { transform: scale(1.18); } }
+.pin { display: grid; place-items: center; width: 50px; height: 50px; border: 3px solid var(--primary); border-radius: 50% 50% 50% 6px; background: #fff; transform: rotate(-45deg); box-shadow: 0 4px 12px rgb(0 0 0 / 0.3); }
 .pin > span { transform: rotate(45deg); }
 .pin svg { display: block; }
-.pin i { position: absolute; right: -6px; top: -6px; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; border: 2px solid var(--ring); background: var(--ok); color: var(--ring); transform: rotate(45deg); }
-.pin--small { width: 27px; height: 27px; border-radius: 50%; transform: none; }
-.pin--small > span { transform: none; }
-.pin--draft { border-style: dashed; }
-.pin--selected { background: var(--pick); color: var(--on-pick); transform: rotate(-45deg) scale(1.28); }
 .drop-pin { width: 30px; height: 42px; background: var(--danger); clip-path: path('M15 0C6.7 0 0 6.7 0 15c0 11 15 27 15 27s15-16 15-27C30 6.7 23.3 0 15 0z'); position: relative; }
 .drop-pin::after { content: ''; position: absolute; left: 10px; top: 10px; width: 10px; height: 10px; border-radius: 50%; background: #fff; }
 

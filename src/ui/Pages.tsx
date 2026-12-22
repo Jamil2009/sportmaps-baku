@@ -75,7 +75,7 @@ export function CheckList({
                   </div>
                   <div className="card-meta">
                     {v.sports.map((s) => (
-                      <SportIcon key={s} id={s} size={14} />
+                      <SportIcon key={s} id={s} size={18} />
                     ))}
                     {v.address ? ` · ${v.address}` : ''}
                   </div>
@@ -113,7 +113,7 @@ function Bars({ rows }: { rows: { label: string; sport?: SportId; total: number;
         {rows.map((r) => (
           <tr key={r.label}>
             <th scope="row">
-              {r.sport && <SportIcon id={r.sport} size={15} />} {r.label}
+              {r.sport && <SportIcon id={r.sport} size={18} />} {r.label}
             </th>
             <td>
               <div className="bar" style={{ width: `${(r.total / max) * 100}%`, '--c': r.color ?? 'var(--icon)' } as React.CSSProperties}>

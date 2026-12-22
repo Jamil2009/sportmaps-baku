@@ -229,7 +229,7 @@ export function SearchBox({ venues, metro, near, filters, setFilters, onNear, on
                 className={i === active ? 'on' : ''}
                 onClick={() => choose(o)}
               >
-                {typeof o.icon === 'string' ? <UiIcon name={o.icon} size={20} /> : <SportIcon id={o.icon.sport} size={20} />}
+                {typeof o.icon === 'string' ? <UiIcon name={o.icon} size={20} /> : <SportIcon id={o.icon.sport} size={24} />}
                 <span>{o.title}</span>
                 {o.sub && <small>{o.sub}</small>}
               </button>

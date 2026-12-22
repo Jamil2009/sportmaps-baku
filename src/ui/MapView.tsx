@@ -5,7 +5,7 @@ import { SPORT_BY_ID } from '../core/catalog';
 import { BAKU_CENTER } from '../core/geo';
 import { displayName } from '../core/naming';
 import { gapAt, layoutPins, type PinLayout } from '../core/pinLayout';
-import { sportSvg } from '../core/sportIcons';
+import { sportArt } from '../core/sportArt';
 import { theme, THEME_EVENT } from '../core/theme';
 import type { ListedVenue } from '../core/types';
 import { useLang } from '../i18n';
@@ -15,16 +15,12 @@ import { UI_ICONS } from './uiIcons';
 const CHECK = `<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">${UI_ICONS.check}</svg>`;
 
 function venueIcon(v: ListedVenue, selected: boolean): L.DivIcon {
-  const sport = SPORT_BY_ID[v.sports[0] ?? 'other'];
-  const cls = ['pin', `pin--${v.status}`, v.verifiedAt ? 'pin--verified' : '', selected ? 'pin--selected' : '']
-    .filter(Boolean)
-    .join(' ');
-  // Round icons for everything; full map pins for places checked in person, drafts and the chosen one.
-  const small = v.status !== 'draft' && !v.verifiedAt && !selected;
-  const html = `<div class="${cls}${small ? ' pin--small' : ''}" style="--c:${sport.color}"><span>${sportSvg(sport.id, small ? 14 : 20)}</span>${v.verifiedAt ? `<i>${CHECK}</i>` : ''}</div>`;
-  return small
-    ? L.divIcon({ className: 'pin-wrap', html, iconSize: [26, 26], iconAnchor: [13, 13] })
-    : L.divIcon({ className: 'pin-wrap', html, iconSize: [38, 46], iconAnchor: [19, 44] });
+  const sport = v.sports[0] ?? 'other';
+  // The chosen place gets a real map pin that points at the exact spot.
+  if (selected) return L.divIcon({ className: 'pin-wrap', html: `<div class="pin"><span>${sportArt(sport, 30)}</span></div>`, iconSize: [50, 60], iconAnchor: [25, 58] });
+  const size = v.verifiedAt ? 40 : 33;
+  const html = `<div class="thing thing--${v.status}">${sportArt(sport, size, true)}${v.verifiedAt ? `<i>${CHECK}</i>` : ''}</div>`;
+  return L.divIcon({ className: 'pin-wrap', html, iconSize: [size, size] });
 }
 
 /** "Reduce motion" is on: jump instead of flying across the city. */
@@ -108,7 +104,7 @@ export function MapView({ venues, selectedId, userPos, radiusKm = 0, onSelect }:
           radius,
           weight: 1.5,
           color: ring,
-          fillColor: id === 'other' ? '#8b919d' : SPORT_BY_ID[id].color,
+          fillColor: SPORT_BY_ID[id].color,
           fillOpacity: 1,
         }).addTo(group);
       }
@@ -236,6 +232,7 @@ export function MapView({ venues, selectedId, userPos, radiusKm = 0, onSelect }:
     // Addresses come from OpenStreetMap, which anyone can edit: show them as text, never HTML.
     const label = document.createElement('span');
     label.textContent = userPos.label ?? t('myLocation');
+    L.circleMarker([userPos.lat, userPos.lng], { radius: 20, stroke: false, fillColor: '#2563eb', fillOpacity: 0.18, interactive: false }).addTo(g);
     L.circleMarker([userPos.lat, userPos.lng], { radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 })
       .bindTooltip(label)
       .addTo(g);

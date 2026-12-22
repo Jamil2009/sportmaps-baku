@@ -203,7 +203,7 @@ export function VenueRow({ v, d, onSelect }: { v: ListedVenue; d?: number | unde
   return (
     <li className="row">
       <button className="row-main" onClick={() => onSelect(v.id)}>
-        {v.photos[0] ? <Photo id={v.photos[0]} thumb alt="" className="row-pic" /> : <SportIcon id={v.sports[0] ?? 'other'} size={24} className="row-pic row-pic--icon" />}
+        {v.photos[0] ? <Photo id={v.photos[0]} thumb alt="" className="row-pic" /> : <SportIcon id={v.sports[0] ?? 'other'} size={38} className="row-pic row-pic--icon" />}
         <span className="row-body">
           <span className="row-title">{displayName(v, lang)}</span>
           <span className="row-meta">{meta.join(' · ')}</span>

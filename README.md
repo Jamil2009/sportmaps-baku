@@ -17,7 +17,7 @@ In Baku it is hard to answer a simple question: *where can I train near me, and 
 
 ## What it does
 
-- **Map of 680 places** without number bubbles: the places we know most about show as icons of their sport, the rest as small dots in the sport's colour, and dots open into icons as you zoom in. Light and dark themes (automatic, or chosen in the menu). The base map is a sharp **vector map** whose labels follow the interface language: "Баку", "Bakı" or "巴库".
+- **Map of 680 places** without number bubbles: the places we know most about show as a small drawing of their sport, the rest as small dots in the sport's colour, and dots open into icons as you zoom in. Light and dark themes (automatic, or chosen in the menu). The base map is a sharp **vector map** whose labels follow the interface language: "Баку", "Bakı" or "巴库".
 - **One search box** for everything: a sport, a district, a metro station, a place or a street address. It suggests while you type, works from the keyboard and understands both alphabets, so "Ясамал" finds "Yasamal".
 - **"Near me"**: by GPS or around any metro station or address, nearest first, with the distance and the walking time. The chosen point is stored only on the device.
 - **Filters**: sport, all 12 districts, distance, kind of place, price, "open now", "training today", "for kids", checked in person, only places with a name. A link such as `?sport=boxing&district=yasamal` opens the app already filtered.
@@ -37,7 +37,7 @@ In Baku it is hard to answer a simple question: *where can I train near me, and 
 
 ## Design
 
-The idea is the court. Until a place has photos, its page opens with a line drawing of its own sport's court: a football pitch, a boxing ring, swimming lanes. The interface itself is neutral, with orange only for the main action. All other colour belongs to the sports: five calm colours by kind (ball games, combat, gym, water, the rest), and each court is drawn on its own surface: grass, hardwood, clay, water. The app has one hand-written stylesheet with light and dark tokens and no UI library.
+The idea is the court. Until a place has photos, its page opens with a line drawing of its own sport's court: a football pitch, a boxing ring, swimming lanes. The interface itself is neutral, with orange only for the main action. All other colour belongs to the sports: on the map and in lists each place is shown by the thing you play with (a green-and-white football, a blue dumbbell, a red glove), and each court is drawn on its own surface: grass, hardwood, clay, water. The 21 sport drawings and the courts were made for this project as plain SVG. The app has one hand-written stylesheet with light and dark tokens and no UI library.
 
 ## How it works
 
@@ -56,7 +56,7 @@ The idea is the court. Until a place has photos, its page opens with a line draw
 ## Data and licences
 
 - Typeface: [Geologica](https://github.com/googlefonts/geologica) (SIL Open Font License), served from the site itself; it covers Azerbaijani, Cyrillic and the ₼ sign.
-- Icons: [Tabler Icons](https://tabler.io/icons) (MIT, © Paweł Kuna); the boxing, kickboxing, MMA, wrestling, judo and karate icons were drawn for this project in the same style.
+- Interface icons: [Tabler Icons](https://tabler.io/icons) (MIT, © Paweł Kuna). The sport drawings were made for this project.
 - Imported places: © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/). The base map: OpenFreeMap, © OpenMapTiles, OpenStreetMap data.
 - Places from the internet were added only from text and links shared by hand, or from official lists. Nothing is scraped from Instagram or Google Maps. A place's Google Maps link is stored as a link only.
 

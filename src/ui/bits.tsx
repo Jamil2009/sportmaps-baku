@@ -4,7 +4,7 @@ import { roundDistance } from '../core/geo';
 import { bakuNow, openStatus } from '../core/hours';
 import { isPriceStale, monthLabel, priceSigns } from '../core/price';
 import { photoUrl } from '../core/photos';
-import { sportSvg } from '../core/sportIcons';
+import { sportArt } from '../core/sportArt';
 import { UI_ICONS, type UiIconName } from './uiIcons';
 import type { ListedVenue, SportId, Venue } from '../core/types';
 import { useLang, type T } from '../i18n';
@@ -25,14 +25,14 @@ export function Photo({ id, thumb, alt, className }: { id: string; thumb: boolea
  * A sport's icon. Plain: drawn in the sport's colour, for chips and text. badge: white on a circle
  * of the sport's colour (list cards, headers). The markup is our own constant, never user text.
  */
-export function SportIcon({ id, size = 18, badge = false, className }: { id: SportId; size?: number; badge?: boolean; className?: string }) {
+export function SportIcon({ id, size = 20, className }: { id: SportId; size?: number; className?: string }) {
   const color = SPORT_BY_ID[id]?.color ?? SPORT_BY_ID.other.color;
   return (
     <span
-      className={`sport-ico${badge ? ' sport-ico--badge' : ''}${className ? ` ${className}` : ''}`}
-      style={{ '--c': color, ...(badge ? { width: size, height: size } : {}) } as React.CSSProperties}
+      className={`sport-ico${className ? ` ${className}` : ''}`}
+      style={{ '--c': color } as React.CSSProperties}
       aria-hidden="true"
-      dangerouslySetInnerHTML={{ __html: sportSvg(id, badge ? Math.round(size * 0.58) : size) }}
+      dangerouslySetInnerHTML={{ __html: sportArt(id, size) }}
     />
   );
 }

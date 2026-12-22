@@ -79,7 +79,7 @@ export function CoachList({ coaches, venues }: { coaches: ListedCoach[]; venues:
                     {c.sports.map((s, i) => (
                       <span key={s} className="inline-sport">
                         {i > 0 && ' · '}
-                        <SportIcon id={s} size={14} /> {SPORT_BY_ID[s].names[lang]}
+                        <SportIcon id={s} size={18} /> {SPORT_BY_ID[s].names[lang]}
                       </span>
                     ))}
                   </div>
@@ -188,7 +188,7 @@ export function CoachPage({
                 <span>{displayName(v, lang)}</span>
               </div>
               <div className="card-meta">
-                <SportIcon id={s.sport} size={14} /> {SPORT_BY_ID[s.sport].names[lang]}
+                <SportIcon id={s.sport} size={18} /> {SPORT_BY_ID[s.sport].names[lang]}
                 {s.price ? ` · ${s.price}` : ''}
               </div>
               {s.sessions.map((x, i) => (

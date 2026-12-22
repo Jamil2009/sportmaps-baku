@@ -21,13 +21,13 @@ import { priceSigns } from '../src/core/price';
 import { allSports, formatDays, formatTime } from '../src/core/schedule';
 import type { DistrictId, Lang, MetroStation, SportId, Venue } from '../src/core/types';
 import { cleanVenues } from '../src/core/validate';
-import { sportSvg } from '../src/core/sportIcons';
+import { sportArt } from '../src/core/sportArt';
 import { FEATURE_ICON, UI_ICONS, type UiIconName } from '../src/ui/uiIcons';
 
 /** A sport icon (chips, lists). */
-const sIco = (id: SportId, size = 18) => `<span class="si" style="--c:${SPORT_BY_ID[id].color}">${sportSvg(id, size)}</span>`;
-/** A sport icon on a tile (page titles). */
-const sBadge = (id: SportId) => `<span class="sb" style="--c:${SPORT_BY_ID[id].color}">${sportSvg(id, 24)}</span>`;
+const sIco = (id: SportId, size = 20) => `<span class="si">${sportArt(id, size)}</span>`;
+/** A large sport drawing (page titles). */
+const sBadge = (id: SportId) => `<span class="sb">${sportArt(id, 36)}</span>`;
 const uIco = (name: UiIconName) =>
   `<svg class="ui" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${UI_ICONS[name]}</svg>`;
 
@@ -223,8 +223,7 @@ dt{color:var(--mu)}dd{margin:0;overflow-wrap:anywhere}
 .cls li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
 .grid{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0}
 .si,.ui{display:inline-block;vertical-align:-.25em}.si svg{display:block}
-.sb{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:11px;background:var(--soft);vertical-align:-.2em;margin-right:4px}.sb svg{display:block}
-.si,.sb{color:var(--c)}@media (prefers-color-scheme:dark){.si,.sb{color:color-mix(in srgb,var(--c) 58%,#fff)}}
+.sb{display:inline-grid;place-items:center;width:40px;height:40px;vertical-align:-.2em;margin-right:4px}.sb svg{display:block}
 footer{max-width:760px;margin:24px auto 40px;padding:0 16px;color:var(--mu);font-size:14px}
 `;
 

@@ -2,43 +2,38 @@ import type { DistrictId, FeatureId, Lang, SportId, VenueKind } from './types';
 
 type Names = Record<Lang, string>;
 
-/** Five calm colours by kind of sport: ball and running, fighting, gym, water, everything else. */
-const BALL = '#d9600f';
-const FIGHT = '#c0264a';
-const BODY = '#5a4bd1';
-const WATER = '#0d7fc0';
-const PLAIN = '#5d6573';
 
 export interface SportInfo {
   id: SportId;
   emoji: string;
+  /** The main colour of the sport's drawing (sportArt.ts): the dot on the map, bars, details. */
   color: string;
   names: Names;
 }
 
 
 export const SPORTS: SportInfo[] = [
-  { id: 'football', emoji: '⚽', color: BALL, names: { az: 'Futbol', ru: 'Футбол', en: 'Football', zh: '足球' } },
-  { id: 'basketball', emoji: '🏀', color: BALL, names: { az: 'Basketbol', ru: 'Баскетбол', en: 'Basketball', zh: '篮球' } },
-  { id: 'volleyball', emoji: '🏐', color: BALL, names: { az: 'Voleybol', ru: 'Волейбол', en: 'Volleyball', zh: '排球' } },
-  { id: 'tennis', emoji: '🎾', color: BALL, names: { az: 'Tennis', ru: 'Теннис', en: 'Tennis', zh: '网球' } },
-  { id: 'table_tennis', emoji: '🏓', color: BALL, names: { az: 'Stolüstü tennis', ru: 'Настольный теннис', en: 'Table tennis', zh: '乒乓球' } },
-  { id: 'boxing', emoji: '🥊', color: FIGHT, names: { az: 'Boks', ru: 'Бокс', en: 'Boxing', zh: '拳击' } },
-  { id: 'mma', emoji: '🥊', color: FIGHT, names: { az: 'MMA', ru: 'ММА', en: 'MMA', zh: '综合格斗' } },
-  { id: 'kickboxing', emoji: '🥊', color: FIGHT, names: { az: 'Kikboksinq', ru: 'Кикбоксинг', en: 'Kickboxing', zh: '踢拳' } },
-  { id: 'wrestling', emoji: '🤼', color: FIGHT, names: { az: 'Güləş', ru: 'Борьба', en: 'Wrestling', zh: '摔跤' } },
-  { id: 'judo', emoji: '🥋', color: FIGHT, names: { az: 'Cüdo', ru: 'Дзюдо', en: 'Judo', zh: '柔道' } },
-  { id: 'sambo', emoji: '🥋', color: FIGHT, names: { az: 'Sambo', ru: 'Самбо', en: 'Sambo', zh: '桑搏' } },
-  { id: 'taekwondo', emoji: '🥋', color: FIGHT, names: { az: 'Taekvondo', ru: 'Тхэквондо', en: 'Taekwondo', zh: '跆拳道' } },
-  { id: 'karate', emoji: '🥋', color: FIGHT, names: { az: 'Karate', ru: 'Карате', en: 'Karate', zh: '空手道' } },
-  { id: 'martial_arts', emoji: '🥋', color: FIGHT, names: { az: 'Döyüş sənətləri', ru: 'Единоборства', en: 'Martial arts', zh: '武术' } },
-  { id: 'gym', emoji: '🏋️', color: BODY, names: { az: 'Trenajor zalı', ru: 'Тренажёрный зал', en: 'Gym', zh: '健身房' } },
-  { id: 'swimming', emoji: '🏊', color: WATER, names: { az: 'Üzgüçülük', ru: 'Плавание', en: 'Swimming', zh: '游泳' } },
-  { id: 'gymnastics', emoji: '🤸', color: BODY, names: { az: 'Gimnastika', ru: 'Гимнастика', en: 'Gymnastics', zh: '体操' } },
-  { id: 'athletics', emoji: '🏃', color: BALL, names: { az: 'Atletika', ru: 'Лёгкая атлетика', en: 'Athletics', zh: '田径' } },
-  { id: 'handball', emoji: '🤾', color: BALL, names: { az: 'Həndbol', ru: 'Гандбол', en: 'Handball', zh: '手球' } },
-  { id: 'chess', emoji: '♟️', color: PLAIN, names: { az: 'Şahmat', ru: 'Шахматы', en: 'Chess', zh: '国际象棋' } },
-  { id: 'other', emoji: '🏅', color: PLAIN, names: { az: 'Digər', ru: 'Другое', en: 'Other', zh: '其他' } },
+  { id: 'football', emoji: '⚽', color: '#1f9d4d', names: { az: 'Futbol', ru: 'Футбол', en: 'Football', zh: '足球' } },
+  { id: 'basketball', emoji: '🏀', color: '#e87a1c', names: { az: 'Basketbol', ru: 'Баскетбол', en: 'Basketball', zh: '篮球' } },
+  { id: 'volleyball', emoji: '🏐', color: '#e3a900', names: { az: 'Voleybol', ru: 'Волейбол', en: 'Volleyball', zh: '排球' } },
+  { id: 'tennis', emoji: '🎾', color: '#a9c21a', names: { az: 'Tennis', ru: 'Теннис', en: 'Tennis', zh: '网球' } },
+  { id: 'table_tennis', emoji: '🏓', color: '#e23b45', names: { az: 'Stolüstü tennis', ru: 'Настольный теннис', en: 'Table tennis', zh: '乒乓球' } },
+  { id: 'boxing', emoji: '🥊', color: '#e0303c', names: { az: 'Boks', ru: 'Бокс', en: 'Boxing', zh: '拳击' } },
+  { id: 'mma', emoji: '🥊', color: '#3a4150', names: { az: 'MMA', ru: 'ММА', en: 'MMA', zh: '综合格斗' } },
+  { id: 'kickboxing', emoji: '🥊', color: '#f0632a', names: { az: 'Kikboksinq', ru: 'Кикбоксинг', en: 'Kickboxing', zh: '踢拳' } },
+  { id: 'wrestling', emoji: '🤼', color: '#e0303c', names: { az: 'Güləş', ru: 'Борьба', en: 'Wrestling', zh: '摔跤' } },
+  { id: 'judo', emoji: '🥋', color: '#4b5563', names: { az: 'Cüdo', ru: 'Дзюдо', en: 'Judo', zh: '柔道' } },
+  { id: 'sambo', emoji: '🥋', color: '#e0303c', names: { az: 'Sambo', ru: 'Самбо', en: 'Sambo', zh: '桑搏' } },
+  { id: 'taekwondo', emoji: '🥋', color: '#2563eb', names: { az: 'Taekvondo', ru: 'Тхэквондо', en: 'Taekwondo', zh: '跆拳道' } },
+  { id: 'karate', emoji: '🥋', color: '#d92f3a', names: { az: 'Karate', ru: 'Карате', en: 'Karate', zh: '空手道' } },
+  { id: 'martial_arts', emoji: '🥋', color: '#f08a24', names: { az: 'Döyüş sənətləri', ru: 'Единоборства', en: 'Martial arts', zh: '武术' } },
+  { id: 'gym', emoji: '🏋️', color: '#2f6fed', names: { az: 'Trenajor zalı', ru: 'Тренажёрный зал', en: 'Gym', zh: '健身房' } },
+  { id: 'swimming', emoji: '🏊', color: '#1596cf', names: { az: 'Üzgüçülük', ru: 'Плавание', en: 'Swimming', zh: '游泳' } },
+  { id: 'gymnastics', emoji: '🤸', color: '#c2356b', names: { az: 'Gimnastika', ru: 'Гимнастика', en: 'Gymnastics', zh: '体操' } },
+  { id: 'athletics', emoji: '🏃', color: '#8b5cf6', names: { az: 'Atletika', ru: 'Лёгкая атлетика', en: 'Athletics', zh: '田径' } },
+  { id: 'handball', emoji: '🤾', color: '#23a6a0', names: { az: 'Həndbol', ru: 'Гандбол', en: 'Handball', zh: '手球' } },
+  { id: 'chess', emoji: '♟️', color: '#4a5264', names: { az: 'Şahmat', ru: 'Шахматы', en: 'Chess', zh: '国际象棋' } },
+  { id: 'other', emoji: '🏅', color: '#8b919d', names: { az: 'Digər', ru: 'Другое', en: 'Other', zh: '其他' } },
 ];
 
 export const SPORT_BY_ID = Object.fromEntries(SPORTS.map((s) => [s.id, s])) as Record<SportId, SportInfo>;
