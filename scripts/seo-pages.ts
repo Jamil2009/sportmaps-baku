@@ -25,9 +25,9 @@ import { sportSvg } from '../src/core/sportIcons';
 import { FEATURE_ICON, UI_ICONS, type UiIconName } from '../src/ui/uiIcons';
 
 /** A sport icon (chips, lists). */
-const sIco = (id: SportId, size = 18) => `<span class="si">${sportSvg(id, size)}</span>`;
+const sIco = (id: SportId, size = 18) => `<span class="si" style="--c:${SPORT_BY_ID[id].color}">${sportSvg(id, size)}</span>`;
 /** A sport icon on a tile (page titles). */
-const sBadge = (id: SportId) => `<span class="sb">${sportSvg(id, 24)}</span>`;
+const sBadge = (id: SportId) => `<span class="sb" style="--c:${SPORT_BY_ID[id].color}">${sportSvg(id, 24)}</span>`;
 const uIco = (name: UiIconName) =>
   `<svg class="ui" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${UI_ICONS[name]}</svg>`;
 
@@ -199,8 +199,8 @@ const fmtDist = (metres: number, lang: Lang) => {
 // ── Page shell ────────────────────────────────────────────────────────────────────────────────
 
 const CSS = `
-:root{--g:#0b4a37;--on:#fff;--soft:#e1ece5;--link:#0b5a42;--ink:#0e1f19;--mu:#55675e;--line:#dbe3dd;--bg:#f1f4f1;--card:#fff;color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root{--g:#d9f24b;--on:#18270a;--soft:#1b3a2e;--link:#8cddb8;--ink:#e9f1ec;--mu:#9db0a6;--line:#24372f;--bg:#0a1310;--card:#121e19}}
+:root{--g:#ff7a2f;--on:#1d0f05;--soft:#eef0f3;--link:#a8450b;--ink:#16191f;--mu:#596070;--line:#e0e3e8;--bg:#f4f5f7;--card:#fff;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--g:#ff8a47;--soft:#23272f;--link:#ffa877;--ink:#f0f1f4;--mu:#a3a9b5;--line:#2d323b;--bg:#0f1115;--card:#191c22}}
 *{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
 a{color:var(--link)}header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--ink);text-decoration:none}.brand b{font-weight:800}
@@ -223,8 +223,8 @@ dt{color:var(--mu)}dd{margin:0;overflow-wrap:anywhere}
 .cls li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
 .grid{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0}
 .si,.ui{display:inline-block;vertical-align:-.25em}.si svg{display:block}
-.sb{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:11px;background:var(--soft);color:var(--link);vertical-align:-.2em;margin-right:4px}.sb svg{display:block}
-.si{color:var(--link)}
+.sb{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:11px;background:var(--soft);vertical-align:-.2em;margin-right:4px}.sb svg{display:block}
+.si,.sb{color:var(--c)}@media (prefers-color-scheme:dark){.si,.sb{color:color-mix(in srgb,var(--c) 58%,#fff)}}
 footer{max-width:760px;margin:24px auto 40px;padding:0 16px;color:var(--mu);font-size:14px}
 `;
 
@@ -274,7 +274,7 @@ ${alt}
 <meta property="og:image" content="${esc(image)}">
 <meta property="og:locale" content="${LOCALE[s.lang].replace('-', '_')}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0b4a37">
+<meta name="theme-color" content="#f4f5f7">
 <link rel="icon" type="image/svg+xml" href="${SITE}icon.svg">
 <style>${CSS}</style>
 ${ld}

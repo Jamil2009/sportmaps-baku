@@ -37,7 +37,7 @@ In Baku it is hard to answer a simple question: *where can I train near me, and 
 
 ## Design
 
-The idea is the court. Until a place has photos, its page opens with a line drawing of its own sport's court: a football pitch, a boxing ring, swimming lanes. One green for everything, and tennis-ball yellow only for what is chosen; icons, not colours, tell the sports apart. The app has one hand-written stylesheet with light and dark tokens and no UI library.
+The idea is the court. Until a place has photos, its page opens with a line drawing of its own sport's court: a football pitch, a boxing ring, swimming lanes. The interface itself is neutral, with orange only for the main action. All other colour belongs to the sports: five calm colours by kind (ball games, combat, gym, water, the rest), and each court is drawn on its own surface: grass, hardwood, clay, water. The app has one hand-written stylesheet with light and dark tokens and no UI library.
 
 ## How it works
 

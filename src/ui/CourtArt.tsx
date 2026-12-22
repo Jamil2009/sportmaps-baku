@@ -2,7 +2,8 @@ import type { SportId } from '../core/types';
 
 /**
  * The court of a sport seen from above, drawn in its real markings: the header of a place that has
- * no photo yet. Plain white lines on the brand green, 360 × 130, cropped to fit.
+ * no photo yet. White lines on the sport's own
+ * surface (grass, hardwood, clay, water), 360 × 130, cropped to fit.
  */
 const pitch = (
   <>
@@ -153,9 +154,35 @@ const ART: Record<SportId, React.ReactNode> = {
   ),
 };
 
+const HARDWOOD = '#b9692f';
+const CANVAS = '#a3283f';
+const SURFACE: Record<SportId, string> = {
+  football: '#437d4f',
+  basketball: HARDWOOD,
+  volleyball: HARDWOOD,
+  handball: HARDWOOD,
+  tennis: '#b9552d',
+  athletics: '#b04a34',
+  table_tennis: '#28619e',
+  boxing: CANVAS,
+  kickboxing: CANVAS,
+  mma: CANVAS,
+  wrestling: CANVAS,
+  judo: CANVAS,
+  sambo: CANVAS,
+  taekwondo: CANVAS,
+  karate: CANVAS,
+  martial_arts: CANVAS,
+  gym: '#443b94',
+  gymnastics: '#443b94',
+  swimming: '#0f7ab5',
+  chess: '#4c5463',
+  other: '#5d6573',
+};
+
 export function CourtArt({ sport, className = '' }: { sport: SportId; className?: string }) {
   return (
-    <svg className={`court ${className}`} viewBox="0 0 360 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    <svg className={`court ${className}`} viewBox="0 0 360 130" preserveAspectRatio="xMidYMid slice" style={{ background: SURFACE[sport] ?? SURFACE.other }} aria-hidden="true" focusable="false">
       {ART[sport] ?? ART.other}
     </svg>
   );

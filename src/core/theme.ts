@@ -18,7 +18,7 @@ function apply() {
   if (document.documentElement.dataset.theme === now) return;
   document.documentElement.dataset.theme = now;
   // The browser's own bar takes the colour of the page.
-  for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.setAttribute('content', now === 'dark' ? '#0a1310' : '#f1f4f1');
+  for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.setAttribute('content', now === 'dark' ? '#0f1115' : '#f4f5f7');
   window.dispatchEvent(new Event(THEME_EVENT));
 }
 export function setThemePref(p: ThemePref) {

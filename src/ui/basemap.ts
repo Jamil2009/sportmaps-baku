@@ -16,18 +16,18 @@ const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
  * names in both themes, so the pins are what stands out. [layer id pattern, light, dark]
  */
 const PAINT: [RegExp, string, string][] = [
-  [/^background$/, '#f3f5f1', '#101b17'],
-  [/^water$/, '#c6dde6', '#16323b'],
-  [/^waterway$/, '#b5d0da', '#1d404b'],
-  [/^park$|landcover_wood/, '#dbe8d8', '#152a20'],
-  [/landuse_residential/, '#ebeee9', '#13211c'],
-  [/^building$/, '#e3e7e1', '#182721'],
-  [/pier/, '#f3f5f1', '#101b17'],
-  [/casing$/, '#d3dad4', '#0c1512'],
-  [/highway_(major|motorway)(_bridge)?_inner|tunnel_motorway_inner/, '#ffffff', '#33473e'],
-  [/highway_(path|minor)|_subtle$/, '#ffffff', '#24352e'],
-  [/railway/, '#d5dbd6', '#22332c'],
-  [/aeroway/, '#e6eae5', '#1a2a24'],
+  [/^background$/, '#f5f5f4', '#14171c'],
+  [/^water$/, '#c7dcea', '#1b2f40'],
+  [/^waterway$/, '#b7cfdf', '#23394c'],
+  [/^park$|landcover_wood/, '#e3ebdf', '#1a221f'],
+  [/landuse_residential/, '#efeff0', '#181b21'],
+  [/^building$/, '#e6e6e8', '#1e222a'],
+  [/pier/, '#f5f5f4', '#14171c'],
+  [/casing$/, '#d8dade', '#0e1014'],
+  [/highway_(major|motorway)(_bridge)?_inner|tunnel_motorway_inner/, '#ffffff', '#3b414c'],
+  [/highway_(path|minor)|_subtle$/, '#ffffff', '#292e37'],
+  [/railway/, '#d6d8dd', '#272c35'],
+  [/aeroway/, '#e8e9ec', '#1f232b'],
 ];
 
 function hasWebGL(): boolean {
@@ -52,8 +52,8 @@ function recolour(l: LayerSpecification, mode: 'light' | 'dark'): LayerSpecifica
     const water = /^water/.test(l.id);
     const paint = {
       ...l.paint,
-      'text-color': water ? (dark ? '#7fb0c0' : '#4a7d90') : /^highway/.test(l.id) ? (dark ? '#93a69c' : '#66766e') : dark ? '#dbe6e0' : '#22332b',
-      'text-halo-color': dark ? '#101b17' : '#ffffff',
+      'text-color': water ? (dark ? '#7fa6c4' : '#4a7694') : /^highway/.test(l.id) ? (dark ? '#959ca9' : '#6a707c') : dark ? '#e2e5ea' : '#262a32',
+      'text-halo-color': dark ? '#14171c' : '#ffffff',
       'text-halo-width': 1.2,
     };
     return { ...l, paint } as LayerSpecification;

@@ -25,7 +25,7 @@ function venueIcon(v: ListedVenue, selected: boolean): L.DivIcon {
   const dot = small && v.sports[0] === 'other' && !hasOwnName(v);
   const html = dot
     ? '<div class="pin-dot"></div>'
-    : `<div class="${cls}${small ? ' pin--small' : ''}"><span>${sportSvg(sport.id, small ? 14 : 20)}</span>${v.verifiedAt ? `<i>${CHECK}</i>` : ''}</div>`;
+    : `<div class="${cls}${small ? ' pin--small' : ''}" style="--c:${sport.color}"><span>${sportSvg(sport.id, small ? 14 : 20)}</span>${v.verifiedAt ? `<i>${CHECK}</i>` : ''}</div>`;
   return small
     ? L.divIcon({ className: 'pin-wrap', html, iconSize: [26, 26], iconAnchor: [13, 13] })
     : L.divIcon({ className: 'pin-wrap', html, iconSize: [38, 46], iconAnchor: [19, 44] });

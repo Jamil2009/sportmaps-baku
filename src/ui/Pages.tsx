@@ -116,7 +116,7 @@ function Bars({ rows }: { rows: { label: string; sport?: SportId; total: number;
               {r.sport && <SportIcon id={r.sport} size={15} />} {r.label}
             </th>
             <td>
-              <div className="bar" style={{ width: `${(r.total / max) * 100}%`, '--c': r.color ?? 'var(--primary)' } as React.CSSProperties}>
+              <div className="bar" style={{ width: `${(r.total / max) * 100}%`, '--c': r.color ?? 'var(--icon)' } as React.CSSProperties}>
                 <div className="bar-done" style={{ width: `${r.total ? (r.done / r.total) * 100 : 0}%` }} />
               </div>
             </td>
