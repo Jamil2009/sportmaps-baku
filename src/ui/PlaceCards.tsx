@@ -1,23 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DISTRICT_BY_ID, SPORT_BY_ID } from '../core/catalog';
 import { isFavorite, toggleFavorite } from '../core/favorites';
-import { distance } from '../core/geo';
-import { displayName, hasOwnName } from '../core/naming';
-import type { ListedVenue } from '../core/types';
+import { distance, nearestMetro } from '../core/geo';
+import { displayName, hasOwnName, metroName } from '../core/naming';
+import type { ListedVenue, MetroStation } from '../core/types';
 import { useLang } from '../i18n';
 import { formatDistance, OpenBadge, Photo, SportIcon, UiIcon } from './bits';
 import type { Near } from './near';
 
 const HOW_MANY = 12;
 
-function PlaceCard({ v, near, on, onOpen }: { v: ListedVenue; near: Near | undefined; on: boolean; onOpen: () => void }) {
+function PlaceCard({ v, near, metro, on, onOpen }: { v: ListedVenue; near: Near | undefined; metro?: MetroStation[] | undefined; on: boolean; onOpen: () => void }) {
   const { t, lang } = useLang();
   const [fav, setFav] = useState(() => isFavorite(v.id));
   const real = v.sports.filter((s) => s !== 'other');
+  const own = hasOwnName(v);
+  // Tell apart the many unnamed courts by a settlement, landmark or the nearest metro.
+  const stop = !own && metro ? nearestMetro(v.lat, v.lng, metro, 900) : undefined;
+  const locator = own ? undefined : v.settlement || v.landmark || (stop ? t('metroStop', { name: metroName(stop.station, lang) }) : undefined);
   const meta = [
     near && formatDistance(distance(near.lat, near.lng, v.lat, v.lng), t),
-    (hasOwnName(v) || real.length > 1) && real.slice(0, 2).map((s) => SPORT_BY_ID[s].names[lang]).join(', '),
+    (own || real.length > 1) && real.slice(0, 2).map((s) => SPORT_BY_ID[s].names[lang]).join(', '),
     v.district && DISTRICT_BY_ID[v.district].names[lang],
+    locator,
   ].filter(Boolean);
   return (
     // The cards beside the chosen one are for a finger's swipe; the keyboard has the list for that.
@@ -58,12 +63,14 @@ export function PlaceCards({
   venues,
   id,
   near,
+  metro,
   onChange,
   onOpen,
 }: {
   venues: ListedVenue[];
   id: string;
   near: Near | undefined;
+  metro?: MetroStation[] | undefined;
   onChange: (id: string) => void;
   onOpen: (id: string) => void;
 }) {
@@ -123,7 +130,7 @@ export function PlaceCards({
   return (
     <ul className="place-cards" ref={box} onScroll={onScroll} onClick={onEdge} aria-label={t('onMap')}>
       {cards.map((v) => (
-        <PlaceCard key={v.id} v={v} near={near} on={v.id === id} onOpen={() => onOpen(v.id)} />
+        <PlaceCard key={v.id} v={v} near={near} metro={metro} on={v.id === id} onOpen={() => onOpen(v.id)} />
       ))}
     </ul>
   );

@@ -288,7 +288,7 @@ export function VenueDetail({ venue: v, venues, near, owner, metro, coaches, onC
           <h3>{t('nearbySame')}</h3>
           <ul className="rows">
             {around.map(({ x, d }) => (
-              <VenueRow key={x.id} v={x} d={d} onSelect={(id) => go(`/v/${encodeURIComponent(id)}`)} />
+              <VenueRow key={x.id} v={x} d={d} metro={metro} onSelect={(id) => go(`/v/${encodeURIComponent(id)}`)} />
             ))}
           </ul>
         </section>

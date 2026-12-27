@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { onlineEnabled } from '../core/online';
 import { setThemePref, themePref, type ThemePref } from '../core/theme';
-import type { ListedVenue } from '../core/types';
+import type { ListedVenue, MetroStation } from '../core/types';
 import { LANGS, useLang } from '../i18n';
 import { catalogLink, go } from '../router';
 import { UiIcon } from './bits';
@@ -10,7 +10,7 @@ import type { Near } from './near';
 import type { UiIconName } from './uiIcons';
 
 /** Places saved on this device (the heart), nearest first if we know where the user is. */
-export function SavedPage({ venues, near, onSelect }: { venues: ListedVenue[]; near: Near | undefined; onSelect: (id: string) => void }) {
+export function SavedPage({ venues, near, metro, onSelect }: { venues: ListedVenue[]; near: Near | undefined; metro?: MetroStation[] | undefined; onSelect: (id: string) => void }) {
   const { t } = useLang();
   return (
     <div className="page">
@@ -19,7 +19,7 @@ export function SavedPage({ venues, near, onSelect }: { venues: ListedVenue[]; n
       </header>
       <section className="plain">
         {venues.length ? (
-          <VenueList venues={venues} userPos={near} onSelect={onSelect} />
+          <VenueList venues={venues} userPos={near} metro={metro} onSelect={onSelect} />
         ) : (
           <div className="empty">
             <UiIcon name="heart" size={40} />

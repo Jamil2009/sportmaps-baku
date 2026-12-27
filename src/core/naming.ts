@@ -1,6 +1,6 @@
 import { SPORT_BY_ID } from './catalog';
 import { fold } from './search';
-import type { Lang, SportId, Venue } from './types';
+import type { Lang, MetroStation, SportId, Venue } from './types';
 
 /**
  * Making imported places findable. Two thirds of the OpenStreetMap places carry no sport tag, but
@@ -73,6 +73,9 @@ export function describePlace(v: Pick<Venue, 'sports' | 'kind'>, lang: Lang): st
   if (real.length === 1) return PLACE_OF[real[0]!]?.[lang] ?? SPORT_BY_ID[real[0]!].names[lang];
   return (v.kind === 'outdoor' ? GROUND : HALL)[lang];
 }
+
+/** A metro station's name in the reader's language (Azerbaijani uses the station's own name). */
+export const metroName = (s: MetroStation, lang: Lang): string => (lang === 'ru' ? s.ru : lang === 'en' ? s.en : undefined) ?? s.name;
 
 /** The name to show anywhere: the place's own, or what it is. */
 export const displayName = (v: Pick<Venue, 'name' | 'sports' | 'kind'>, lang: Lang): string =>

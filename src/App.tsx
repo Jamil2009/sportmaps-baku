@@ -344,7 +344,7 @@ export function App() {
   else if (route.name === 'check') page = <CheckList venues={venues} near={near} onHide={(v) => void remove(v, false)} />;
   else if (route.name === 'suggest') page = <Suggest venues={venues} districts={data.districts} />;
   else if (route.name === 'report') page = <Report key={route.id} venue={venues.find((v) => v.id === route.id)} preset={route.kind} />;
-  else if (route.name === 'saved') page = <SavedPage venues={saved} near={near} onSelect={openVenue} />;
+  else if (route.name === 'saved') page = <SavedPage venues={saved} near={near} metro={data.metro} onSelect={openVenue} />;
   else if (route.name === 'menu') page = <MenuPage owner={owner} badge={dataBadge} coachCount={coaches.length} />;
   else if (route.name === 'moderate')
     page = (
@@ -414,7 +414,7 @@ export function App() {
             </div>
             {/* On a phone the list is a separate tab: don't build its rows behind the map. */}
             {(!isPhone || listOpen) && (
-              <VenueList venues={visible} userPos={near} filtered={filtering} onSelect={openVenue} onLocate={locateMe} onReset={() => setFilters(EMPTY_FILTERS)} />
+              <VenueList venues={visible} userPos={near} metro={data.metro} filtered={filtering} onSelect={openVenue} onLocate={locateMe} onReset={() => setFilters(EMPTY_FILTERS)} />
             )}
           </div>
         </aside>
@@ -429,7 +429,7 @@ export function App() {
             onSelect={openPin}
             onClear={() => cardId && goBack('/')}
           />
-          {cardId && <PlaceCards venues={visible} id={cardId} near={near} onChange={openPin} onOpen={openVenue} />}
+          {cardId && <PlaceCards venues={visible} id={cardId} near={near} metro={data.metro} onChange={openPin} onOpen={openVenue} />}
           {!selected && !cardId && filtering && (
             <button className="map-count" onClick={goList}>
               {visible.length === 1 && lang === 'en' ? '1 place' : t('venuesCount', { n: visible.length })} <UiIcon name="list" />

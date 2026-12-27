@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { DISTRICT_BY_ID, DISTRICTS, KINDS, SPORT_BY_ID, SPORTS } from '../core/catalog';
 import { isFavorite, toggleFavorite } from '../core/favorites';
 import { activeCount, EMPTY_FILTERS, type Filters } from '../core/filters';
-import { distance } from '../core/geo';
-import { displayName, hasOwnName } from '../core/naming';
+import { distance, nearestMetro } from '../core/geo';
+import { displayName, hasOwnName, metroName } from '../core/naming';
 import { richness } from '../core/pinLayout';
 import { priceSigns } from '../core/price';
-import type { DistrictId, ListedVenue, SportId, VenueKind } from '../core/types';
+import type { DistrictId, ListedVenue, MetroStation, SportId, VenueKind } from '../core/types';
 import { useLang } from '../i18n';
 import { catalogLink } from '../router';
 import { formatDistance, onFoot, OpenBadge, Photo, SportIcon, SportLabel, StatusBadge, UiIcon } from './bits';
@@ -189,15 +189,20 @@ export function FilterSheet({
 const PAGE = 40;
 const COLLATOR = new Intl.Collator('az');
 
-export function VenueRow({ v, d, onSelect }: { v: ListedVenue; d?: number | undefined; onSelect: (id: string) => void }) {
+export function VenueRow({ v, d, metro, onSelect }: { v: ListedVenue; d?: number | undefined; metro?: MetroStation[] | undefined; onSelect: (id: string) => void }) {
   const { t, lang } = useLang();
   const [fav, setFav] = useState(() => isFavorite(v.id));
   const own = hasOwnName(v);
   const real = v.sports.filter((s) => s !== 'other');
+  // Unnamed public courts repeat their type ("Football pitch"); a settlement, landmark or the
+  // nearest metro sets them apart, so the list reads as if it was always meant that way.
+  const stop = !own && metro ? nearestMetro(v.lat, v.lng, metro, 900) : undefined;
+  const locator = own ? undefined : v.settlement || v.landmark || (stop ? t('metroStop', { name: metroName(stop.station, lang) }) : undefined);
   const meta = [
     // An unnamed place already says its sport in the title.
     (own || real.length > 1) && real.slice(0, 3).map((s) => SPORT_BY_ID[s].names[lang]).join(', '),
     v.district && DISTRICT_BY_ID[v.district].names[lang],
+    locator,
     v.free ? t('free') : v.priceLevel && priceSigns(v.priceLevel),
   ].filter(Boolean);
   return (
@@ -230,6 +235,7 @@ export function VenueRow({ v, d, onSelect }: { v: ListedVenue; d?: number | unde
 export function VenueList({
   venues,
   userPos,
+  metro,
   filtered = false,
   onSelect,
   onLocate,
@@ -237,6 +243,7 @@ export function VenueList({
 }: {
   venues: ListedVenue[];
   userPos?: { lat: number; lng: number } | undefined;
+  metro?: MetroStation[] | undefined;
   filtered?: boolean;
   onSelect: (id: string) => void;
   onLocate?: () => void;
@@ -277,7 +284,7 @@ export function VenueList({
       )}
       <ul className="rows">
         {rows.slice(0, limit).map(({ v, d }) => (
-          <VenueRow key={v.id} v={v} d={d} onSelect={onSelect} />
+          <VenueRow key={v.id} v={v} d={d} metro={metro} onSelect={onSelect} />
         ))}
       </ul>
       {rows.length > limit && (
