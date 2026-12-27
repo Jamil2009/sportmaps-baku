@@ -31,7 +31,8 @@ interface Shot {
 
 export function Report({ venue, preset }: { venue: ListedVenue | undefined; preset?: string | undefined }) {
   const { t, lang } = useLang();
-  const [kind, setKind] = useState<ReportKind | undefined>(REPORT_KINDS.find((k) => k === preset));
+  const ownerPhotos = preset === 'addphotos';
+  const [kind, setKind] = useState<ReportKind | undefined>(ownerPhotos ? 'photos' : REPORT_KINDS.find((k) => k === preset));
   const [message, setMessage] = useState('');
   const [contact, setContact] = useState('');
   const [trap, setTrap] = useState(''); // hidden field: only bots fill it in
@@ -105,7 +106,7 @@ export function Report({ venue, preset }: { venue: ListedVenue | undefined; pres
             <UiIcon name="thanks" size={44} />
           </div>
           <h2>{t('reportThanks')}</h2>
-          <p>{t('reportThanksText')}</p>
+          <p>{ownerPhotos ? t('ownerAddThanks') : t('reportThanksText')}</p>
           <button className="btn btn--primary" onClick={back}>
             <UiIcon name="back" /> {name}
           </button>
@@ -126,7 +127,7 @@ export function Report({ venue, preset }: { venue: ListedVenue | undefined; pres
           <button type="button" className="btn btn--ghost" onClick={back}>
             <UiIcon name="back" /> {t('cancel')}
           </button>
-          <h2>{t('report')}</h2>
+          <h2>{ownerPhotos ? t('ownerAddTitle') : t('report')}</h2>
           <span />
         </header>
 
@@ -134,28 +135,34 @@ export function Report({ venue, preset }: { venue: ListedVenue | undefined; pres
           <p className="report-place">
             <UiIcon name="pin" size={16} /> <strong>{name}</strong>
           </p>
-          <h3>{t('reportTitle')}</h3>
-          <div className="report-kinds" role="radiogroup" aria-label={t('reportTitle')}>
-            {REPORT_KINDS.map((k) => (
-              <button
-                type="button"
-                key={k}
-                role="radio"
-                aria-checked={kind === k}
-                className={`report-kind ${kind === k ? 'on' : ''}`}
-                onClick={() => setKind(k)}
-              >
-                <UiIcon name={KIND[k].icon} size={20} />
-                {t(KIND[k].key)}
-              </button>
-            ))}
-          </div>
+          {ownerPhotos ? (
+            <p className="muted">{t('ownerAddIntro')}</p>
+          ) : (
+            <>
+              <h3>{t('reportTitle')}</h3>
+              <div className="report-kinds" role="radiogroup" aria-label={t('reportTitle')}>
+                {REPORT_KINDS.map((k) => (
+                  <button
+                    type="button"
+                    key={k}
+                    role="radio"
+                    aria-checked={kind === k}
+                    className={`report-kind ${kind === k ? 'on' : ''}`}
+                    onClick={() => setKind(k)}
+                  >
+                    <UiIcon name={KIND[k].icon} size={20} />
+                    {t(KIND[k].key)}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </section>
 
         <section className="fields">
           <label className="wide">
             {t('reportMessage')}
-            <textarea rows={3} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={t('reportHint')} maxLength={1000} />
+            <textarea rows={3} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={ownerPhotos ? t('ownerAddNoteHint') : t('reportHint')} maxLength={1000} />
           </label>
         </section>
 

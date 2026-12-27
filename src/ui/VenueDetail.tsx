@@ -131,6 +131,12 @@ export function VenueDetail({ venue: v, venues, near, owner, metro, coaches, onC
         </div>
       )}
 
+      {onlineEnabled && v.status !== 'draft' && (
+        <button type="button" className="owner-cta" onClick={() => go(`/report/${encodeURIComponent(v.id)}/addphotos`)}>
+          <UiIcon name="camera" size={18} /> {t('ownerAddPhotos')}
+        </button>
+      )}
+
       {/* Focus moves here when a place opens, so keyboard and screen-reader users land on it. */}
       <h2 className="detail-title" tabIndex={-1} ref={titleRef}>
         {name}
